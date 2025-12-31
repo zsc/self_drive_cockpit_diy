@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 9：纯视觉感知 (Pure Vision Perception)</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 1：项目范围、ODD 与 7V 总体架构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 2：车辆平台选择与可改装性评估</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 3：7V 相机与传感器选型与采购</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 4：传感器安装布置、线束与车载网络</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 7：Orin GPU / 域控制器硬件搭建</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 9：纯视觉感知 (Pure Vision Perception)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 11：Vision + Language → Action (VLA) 模型上车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-9-pure-vision-perception">Chapter 9：纯视觉感知 (Pure Vision Perception)</h1>
+<h2 id="1">1. 开篇段落</h2>
+<p>在 7V（7 摄像头）纯视觉架构中，感知模块不仅是车辆的“眼睛”，更是它的“视觉皮层”。不同于激光雷达（LiDAR）直接提供精确的 3D 点云（ToF 物理测量），纯视觉方案本质上是在解决一个<strong>病态问题（Ill-posed Problem）</strong>：试图从二维像素推断三维世界。</p>
+<p>本章将深入解构当前工业界主流的 <strong>BEV (Bird's Eye View) + Transformer/CNN</strong> 架构。我们将学习如何利用 <strong>Swin Transformer</strong> 提取特征，通过 <strong>LSS (Lift-Splat-Shoot)</strong> 或 <strong>BEVFormer</strong> 机制完成视锥变换，构建 <strong>Occupancy Network (占用网络)</strong> 以处理通用障碍物，最终在 <strong>NVIDIA Orin</strong> 平台上通过 TensorRT 实现 $&lt;50ms$ 的端到端推理。</p>
+<blockquote>
+<p><strong>学习目标</strong>：</p>
+<ol>
+<li>掌握 7V 图像到 BEV 空间的变换原理（LSS 与 Attention 机制）。</li>
+<li>理解多任务头（Head）的设计：3D 检测、车道线分割与 Occupancy。</li>
+<li>学会处理多相机时序融合（Temporal Fusion）以解决遮挡和测速问题。</li>
+<li>掌握在 Orin 上部署大模型的核心优化技巧（FP16、算子融合、显存管理）。</li>
+</ol>
+</blockquote>
+<hr />
+<h2 id="2-7v">2. 7V 感知架构详解</h2>
+<h3 id="21">2.1 数据流全景图</h3>
+<p>在 DIY 项目中，推荐采用<strong>模块化端到端（Modular End-to-End）</strong>的设计思路。感知模型输出结构化数据，而非直接输出控制指令。</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[</span><span class="c">CAM_FRONT_WIDE</span><span class="k">]</span><span class="c"> </span><span class="k">[</span><span class="c">CAM_FRONT_NARROW</span><span class="k">]</span><span class="c"> </span><span class="k">[</span><span class="c">CAM_REAR</span><span class="k">]</span><span class="c"> </span><span class="k">[</span><span class="c">CAM_L/R_FRONT</span><span class="k">]</span><span class="c"> </span><span class="k">[</span><span class="c">CAM_L/R_REAR</span><span class="k">]</span><span class="c"> (7V)</span>
+<span class="c">       |                 |              |            |              |</span>
+<span class="c">       v                 v              v            v              v</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">|  1</span><span class="nt">.</span><span class="c"> Image Backbone (Shared) </span><span class="nb">-</span><span class="c"> e</span><span class="nt">.</span><span class="c">g</span><span class="nt">.,</span><span class="c"> ResNet50 / Swin</span><span class="nb">-</span><span class="c">T / EfficientNet  |</span>
+<span class="c">|     output: Multiscale Features (FPN: stride 8</span><span class="nt">,</span><span class="c"> 16</span><span class="nt">,</span><span class="c"> 32)               |</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">                                   |</span>
+<span class="c">                                   v</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">|  2</span><span class="nt">.</span><span class="c"> View Transformation (2D </span><span class="nb">-</span><span class="nv">&gt;</span><span class="c"> 3D)                                    |</span>
+<span class="c">|     Option A: LSS (Depth Estimation </span><span class="nb">-</span><span class="nv">&gt;</span><span class="c"> Point Cloud </span><span class="nb">-</span><span class="nv">&gt;</span><span class="c"> Voxel Pooling)  |</span>
+<span class="c">|     Option B: Transformer (Learnable Queries </span><span class="nv">&lt;</span><span class="nb">-</span><span class="nv">&gt;</span><span class="c"> Image Cross Attn)    |</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">                                   |</span>
+<span class="c">                     (BEV Feature Map @ t)</span>
+
+<span class="c">                                   </span><span class="nb">+</span><span class="c"> </span><span class="nv">&lt;</span><span class="nb">---</span><span class="c"> (History BEV @ t</span><span class="nb">-</span><span class="c">1</span><span class="nt">,</span><span class="c"> t</span><span class="nb">-</span><span class="c">2</span><span class="nt">...</span><span class="c">)</span>
+<span class="c">                                   |      (Ego</span><span class="nb">-</span><span class="c">Motion Alignment)</span>
+<span class="c">                                   v</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">|  3</span><span class="nt">.</span><span class="c"> Temporal Fusion &amp; BEV Encoder (e</span><span class="nt">.</span><span class="c">g</span><span class="nt">.,</span><span class="c"> ResNet Blocks / FFN)         |</span>
+<span class="nb">+-----------------------------------------------------------------------+</span>
+<span class="c">                                   |</span>
+<span class="c">                  </span><span class="nb">+----------------+----------------+</span>
+<span class="c">                  |                |                |</span>
+<span class="c">                  v                v                v</span>
+<span class="nb">+----------+</span><span class="c"> </span><span class="nb">+----------+</span><span class="c"> </span><span class="nb">+-----------------+</span><span class="c"> </span><span class="nb">+-------------+</span>
+<span class="c">| Det Head | | Map Head | | Occupancy Head  | |   Attributes|</span>
+<span class="c">| (Center) | | (Seg/Vec)| | (Voxel/NeRF)    | |(Traffic Lt)|</span>
+<span class="nb">+----------+</span><span class="c"> </span><span class="nb">+----------+</span><span class="c"> </span><span class="nb">+-----------------+</span><span class="c"> </span><span class="nb">+-------------+</span>
+<span class="c">     |             |               |                 |</span>
+<span class="c">  3D Boxes      Lane/Road      Free/Occ Grid     Red/Green</span>
+</code></pre></div>
+
+<h3 id="22-backbone">2.2 核心模块一：图像主干 (Backbone)</h3>
+<p>Backbone 负责从原始图像中提取“语义特征”。</p>
+<ul>
+<li><strong>Orin 选型建议</strong>：<ul>
+<li><strong>Orin NX (16GB)</strong>: 推荐使用 <strong>ResNet-50</strong> 或 <strong>EfficientNet-B4</strong>。甚至考虑 <strong>RegNet</strong>。</li>
+<li><strong>Orin AGX (32/64GB)</strong>: 可以上 <strong>Swin-Transformer (Tiny/Small)</strong>，特征表达能力更强，但理延迟较高。</li>
+</ul>
+</li>
+<li><strong>输入分辨率</strong>：<ul>
+<li>不要直接喂 4K 原图！主流做法是 Resize + Crop。</li>
+<li>推荐尺寸：$512 \times 1408$ 或 $256 \times 704$。长宽比尽量保持 16:9 或更宽，以保留水平视野。</li>
+</ul>
+</li>
+<li><strong>特征金字塔 (FPN)</strong>：<ul>
+<li>输出多层特征（Stride 8/16/32）对于同时检测远处小车（主要靠 Stride 8）和近处大卡车（主要靠 Stride 32）至关重要。</li>
+</ul>
+</li>
+</ul>
+<h3 id="23-view-transformation">2.3 核心模块二：视角转换 (View Transformation)</h3>
+<p>这是纯视觉感知的“圣杯”，将图像空间的特征 $(u, v)$ 映射到车辆周围的 BEV 空间 $(x, y, z)$。</p>
+<h4 id="alss-lift-splat-shoot">方案 A：LSS (Lift-Splat-Shoot) 类 —— 适合入门</h4>
+<ul>
+<li><strong>原理</strong>：<ol>
+<li><strong>Lift</strong>: 预测每个像素的深度分布 $D$（是一个概率向量，不是单值）。</li>
+<li><strong>Splat</strong>: 将特征根据深度“发射”到 3D 空间形成视锥点云。</li>
+<li><strong>Shoot</strong>: 通过 Sum-Pooling 将 3D 特征“拍扁”到 BEV 平面。</li>
+</ol>
+</li>
+<li><strong>优点</strong>：逻辑清晰，易于可视化调试，对近距离物体效果好。</li>
+<li><strong>缺点</strong>：深度估计不准时，物体会“涂抹”在一条射线上；外参极度敏感。</li>
+</ul>
+<h4 id="btransformer-query-based-bevformer">方案 B：Transformer (Query-based) 类 —— 进阶之选 (如 BEVFormer)</h4>
+<ul>
+<li><strong>原理</strong>：<ol>
+<li>预定义 BEV 空间的 Grid（如 $200 \times 200$ 个格子），每个格子是一个 Learnable Query。</li>
+<li>利用相机内外参，计算 Query 对应在图像上的投影点。</li>
+<li>利用 <strong>Deformable Attention</strong> 只在投影点附近采样图像特征。</li>
+</ol>
+</li>
+<li><strong>优点</strong>：稀疏采样计算量可控，不依赖显式深度预测，对相机安装误差有一定容忍度（通过 Attention 学习）。</li>
+<li><strong>缺点</strong>：训练收敛慢，显存占用大（需要存 7 路特征图）。</li>
+</ul>
+<blockquote>
+<p><strong>Rule of Thumb</strong>：如果你是第一次 DIY，先用 <strong>LSS</strong> (如 BEVDet)，因为它的中间结果（深度图）可以直观检查。如果你的算力充足且追求 SOTA，上 <strong>BEVFormer</strong>。</p>
+</blockquote>
+<h3 id="24-temporal-fusion">2.4 核心模块三：时序融合 (Temporal Fusion)</h3>
+<p><strong>什么单帧不够？</strong></p>
+<ol>
+<li><strong>遮挡</strong>：前一秒看到的车，这一秒被树挡住了，单帧会丢失目标。</li>
+<li><strong>测速</strong>：单张图片无法区分静止的车和开动的车。</li>
+</ol>
+<p><strong>实现机制</strong>：
+使用一个队列存储过去 $N$ 帧（例如过去 2 秒，每 0.5 秒一帧）的 BEV 特征。</p>
+<ul>
+<li><strong>Ego-Motion Alignment（自车运动补偿）</strong>：这是最关键的一步。<ul>
+<li>读取 CAN 总线/IMU 的车速和角速度。</li>
+<li>计算当前帧 $t$ 相对于上一帧 $t-1$ 的位移 $(\Delta x, \Delta y)$ 和旋转 $\Delta \theta$。</li>
+<li>使用 <code>grid_sample</code> 将 $t-1$ 的 BEV 特征图平移旋转，使其与 $t$ 时刻的坐标系对齐。</li>
+<li><strong>Concatenate</strong>：将对齐后的历史特征与当前特征在 Channel 维度拼接。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="3-task-heads">3. 任务头设计 (Task Heads)</h2>
+<h3 id="31-3d-centerpoint-head">3.1 3D 目标检测 (CenterPoint Head)</h3>
+<p>不推荐使用 Anchor-based（如 YOLO 风格）的方法，因为 3D Anchor 太难调。推荐 <strong>Center-based</strong>。</p>
+<ul>
+<li><strong>Heatmap</strong>: 预测物体中心点在 BEV 上的概率热力图。</li>
+<li><strong>Regression</strong>: 针对 Heatmap 上的峰值点，回归属性：<ul>
+<li>Offset $(\delta x, \delta y)$: 修正网格量化误差。</li>
+<li>Z-axis: 地面高度 $z$ 和物体高度 $h$。</li>
+<li>Size: $w, l, h$。</li>
+<li>Rotation: $\sin(\theta), \cos(\theta)$。</li>
+<li>Velocity: $v_x, v_y$（纯视觉测速非常依赖时序融合）。</li>
+</ul>
+</li>
+</ul>
+<h3 id="32-occupancy-network">3.2 占用网络 (Occupancy Network)</h3>
+<p>这是解决<strong>长尾问题（Long-tail problems）</strong>的关键。</p>
+<ul>
+<li><strong>定义</strong>：不检测“这是什么”，只检测“这里是否被占据”。</li>
+<li><strong>数据结构</strong>：<ul>
+<li><strong>BEV Segmentation</strong>: 简化版。输出 $H \times W$ 的掩码，分为 0 (Free), 1 (Occupied), 2 (Unknown)。</li>
+<li><strong>3D Voxel Occupancy</strong>: 完整版。输出 $H \times W \times Z$ 的体素网格。</li>
+</ul>
+</li>
+<li><strong>工程简化</strong>：对于 Orin NX，跑全量 3D Occupancy 很吃力。建议采用 <strong>"Height-compressed Occupancy"</strong>，即输出 BEV 网格，但每个格子预测一个高度值（Ceiling height）或多层切片</li>
+</ul>
+<h3 id="33-tsrtlr">3.3 交通灯与标志 (TSR/TLR)</h3>
+<p><strong>这是一个独立的小模型</strong>，通常不直接在 BEV 网络里做。</p>
+<ul>
+<li><strong>Pipeline</strong>：<ol>
+<li><strong>Main Detector</strong>: 在前视广角相机的全图上，用一个轻量级检测器（如 YOLOv8-Nano）找出所有可能的红绿灯/标志框（ROI）。</li>
+<li><strong>Crop &amp; Batch</strong>: 将这些 ROI 抠出来，Resize 到 $96 \times 96$ 或 $128 \times 128$。</li>
+<li><strong>Classifier</strong>: 送入一个专门分类的小 CNN（如 ResNet-18），输出颜色（红/绿/黄）和语义（左转/直行/限速60）。</li>
+</ol>
+</li>
+<li><strong>原因</strong>：BEV 网络经过多次下采样，红绿灯这种只有几个像素的物体特征早已丢失。必须回到原图 Crop。</li>
+</ul>
+<hr />
+<h2 id="4-orin-deployment">4. 部署与 Orin 优化 (Deployment)</h2>
+<h3 id="41-tensorrt">4.1 TensorRT 转换痛点</h3>
+<p>Python (PyTorch) 训练的模型不能直接上车。必须转 ONNX 再转 TensorRT Engine。</p>
+<ul>
+<li><strong>Grid Sample</strong>: PyTorch 的 <code>grid_sample</code> 在旧版 TensorRT 中支持不好，可能需要写 Plugin。</li>
+<li><strong>BEV Pool / Scatter</strong>: LSS 中的“把点云投射回网格”操作由 <code>cumsum</code> 实现，这是严重的串行瓶颈。<ul>
+<li><strong>优化</strong>：使用 NVIDIA 提供的 <strong>BEVPoolv2</strong> CUDA Kernel 替代。速度提升可达 10 倍。</li>
+</ul>
+</li>
+<li><strong>Deformable Attention</strong>: 如果用 BEVFormer，这个算子必须用 TensorRT Plugin 实现（官方已有支持，但需编译）。</li>
+</ul>
+<h3 id="42-memory">4.2 显存管理 (Memory)</h3>
+<ul>
+<li><strong>预分配 (Pre-allocation)</strong>：在 C++ 推理代码中，所有 Buffer（输入图、中间特征、输出结果）必须在启动时 malloc 好。运行时严禁 <code>new/malloc</code>。</li>
+<li><strong>FP16</strong>: 必须开启。纯视觉模型对 INT8 量化比较敏感（尤其是深度估计部分），建议 Backbone 用 INT8，Head 用 FP16，View Transform 部分保持 FP16。</li>
+</ul>
+<h3 id="43">4.3 标定参数的注入</h3>
+<p>不要把相机内参写死在模型权重里！</p>
+<ul>
+<li><strong>做法</strong>：将 View Transformation 模块设计为接受两个输入：<code>Features</code> 和 <code>Calibration_Matrices</code>。</li>
+<li>这样当车辆发生震动导致相机轻微移位，只需重标定并更新传入矩阵，无需重训模型。</li>
+</ul>
+<hr />
+<h2 id="5">5. 本章小结</h2>
+<ol>
+<li><strong>核心公式</strong>：$Feature_{BEV} = ViewTransform(Backbone(Images), Calibration)$。</li>
+<li><strong>LSS vs Transformer</strong>：LSS 适合入门和近距，Transformer 适合高阶和远距。</li>
+<li><strong>时序是灵魂</strong>：没有时序融合，就没有稳定的速度估计，也就无法进行安全的变道规划。</li>
+<li><strong>工程落地</strong>：Occupancy 解决未知障碍物，专用分类器解决红绿灯，TensorRT 插件解决推理延迟。</li>
+</ol>
+<hr />
+<h2 id="6">6. 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1: 感受野与分辨率</strong>
+若输入图像为 $512 \times 1408$，Backbone 下采样 32 倍后，Feature Map 大小是多少？如果 BEV 空间覆盖 $100m \times 100m$，分辨率 $0.5m$，BEV Feature Map 大小是多少？</p>
+<details>
+<summary>点击查看答案与提示</summary>
+<ul>
+<li><strong>提示</strong>：除法运算。</li>
+<li><strong>答案</strong>：<ul>
+<li>Image Feature Map: $16 \times 44$。</li>
+<li>BEV Grid: $200 \times 200$。</li>
+<li>注意：View Transformation 会将 $16 \times 44$ 的特征“撒到 $200 \times 200$ 的网格上。</li>
+</ul>
+</li>
+</ul>
+</details>
+<p><strong>Q2: 坐标系变换链</strong>
+写出将一个图像像素 $(u, v)$ 转换到世界坐标系 $(x_w, y_w, z_w)$ 的矩阵相乘顺序。（假设已知深度 $d$）。</p>
+<details>
+<summary>点击查看答案与提示</summary>
+<ul>
+<li><strong>答案</strong>：
+    $P_{world} = T_{ego \to world} \times T_{camera \to ego} \times \pi^{-1}(u, v, d)$
+    其中 $\pi^{-1}$ 是内参逆矩阵。
+    注意：这是计算机图形学的逆过程。</li>
+</ul>
+</details>
+<p><strong>Q3: 消失的红绿灯</strong>
+为什么在 BEV 网络中很难直接检测红绿灯？请从像素占比角度计算：假设红绿灯直径 0.3m，距离 100m，相机焦距 2000像素。它在图像上占几个像素？在 0.5m 分辨率的 BEV 网格上占几个格子？</p>
+<details>
+<summary>点击查看答案与提示</summary>
+<ul>
+<li><strong>答案</strong>：<ul>
+<li>图像上大小 $\approx \frac{f \cdot H}{D} = \frac{2000 \times 0.3}{100} = 6$ 像素。6个像素在经过 Stride=32 的 Backbone 后，连 1 个特征点都占不到（$6/32 &lt; 1$），信息完全丢失。</li>
+<li>BEV 上大小：0.3m &lt; 0.5m，甚至填不满一个格子。</li>
+<li>结论：必须使用 ROI Crop + 独立小网络。</li>
+</ul>
+</li>
+</ul>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q4: 深度估计的监督信号</strong>
+训练 LSS 类型的网络时，如果只有 7V 视频，没有 LiDAR 真值，如何监督“深度预测”模块？（这是 DIY 最常见的情况）。</p>
+<details>
+<summary>点击查看答案与提示</summary>
+<ul>
+<li><strong>提示</strong>：利用立体几何和时序一致性（Photometric Loss）。</li>
+<li><strong>答案思路</strong>：<ol>
+<li><strong>自监督（Self-Supervision）</strong>：利用 $t$ 和 $t-1$ 帧。</li>
+<li>假设深度网络预测了 $D_t$。</li>
+<li>利用 $D_t$ 和相机的 Ego-Motion，将 $t$ 帧图像投影重构为 $t-1$ 帧的视角。</li>
+<li>计算重构图像与真实 $t-1$ 帧图像的像素差（Photometric Error）。</li>
+<li>最小化这个误差即可训练深度网络。这是 Tesla 等无 LiDAR 方案的核心训练逻辑。</li>
+</ol>
+</li>
+</ul>
+</details>
+<p><strong>Q5: 滚转角 (Roll) 的致命影响</strong>
+车辆边压过减速带，发生 2° 的 Roll（侧倾）。如果感知模型没有补偿，会对 50m 处的车道线位置预测造成多大横向误差？（假设相机高 1.5m）。</p>
+<details>
+<summary>点击查看答案与提示</summary>
+<ul>
+<li><strong>提示</strong>：画图，近似计算 $\Delta y \approx D \times \tan(\Delta \theta)$。</li>
+<li><strong>答案</strong>：<ul>
+<li>这不是简单的平移。侧倾会导致地平线倾斜。</li>
+<li>粗略估算：横向误差 $\approx 50m \times \tan(2^\circ) \approx 50 \times 0.035 = 1.75m$。</li>
+<li><strong>后果</strong>：1.75m 足够让智驾系统认为车已经偏出车道，从而猛打方向盘“纠偏”，导致事故。</li>
+<li><strong>解决</strong>：必须实时接入 IMU 数据，在 View Transformation 阶段动态调整外参矩阵的旋转部分。</li>
+</ul>
+</li>
+</ul>
+</details>
+<hr />
+<h2 id="7-gotchas">7. 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="71-ghost-objects">7.1 "鬼影" (Ghost Objects)</h3>
+<ul>
+<li><strong>现象</strong>：车辆静止时检测正常，一旦起步，BEV 里的所有车都开始出现“双重影”或者位置滞后。</li>
+<li><strong>原因</strong>：<strong>时间戳对齐错误</strong>。相机的曝光时间戳、CAN 总线的车速时间戳、IMU 的时间戳没有在同一个时钟域，或者处理时序融合时弄反了 $T_{t-1 \to t}$ 的矩阵方向。</li>
+<li><strong>调试技巧</strong>：找一个静止的标志物，低速绕着它开。如果标志物在 BEV 里乱飘，说明外参或同步有问题。</li>
+</ul>
+<h3 id="72">7.2 远距离“发散”</h3>
+<ul>
+<li><strong>现象</strong>：近处（0-30m）检测很准，超过 50m 距离检测框的深度误差呈指数级上升。</li>
+<li><strong>原因</strong>：这是单目/纯视觉的物理特性。像素平面上的 1 个像素误差，在远距离对应几米的深度误差。</li>
+<li><strong>对策</strong>：<ul>
+<li><strong>安装长焦相机</strong>：专门看远。</li>
+<li><strong>地平线假设约束</strong>：强制网络学习物体接地点（Grounding point）。</li>
+<li><strong>不确定性输出</strong>：让网络输出深度的方差 $\sigma^2$。规划模块对于远处 $\sigma$ 大的物体，应保留更大的安全余量。</li>
+</ul>
+</li>
+</ul>
+<h3 id="73-isp">7.3 ISP 导致的过拟合</h3>
+<ul>
+<li><strong>现象</strong>：在训练集（白天晴天）表现完美，一到阴天或傍晚就瞎。</li>
+<li><strong>原因</strong>：训练数据 ISP 风格单一，模型记住了“亮度=距离”的错误相关性。或者使用了 Gamma 校正不一致的相机。</li>
+<li><strong>对策</strong>：<ul>
+<li><strong>Data Augmentation</strong>：训练时必须做 Color Jitter（色调、亮度、对比度随机扰动）。</li>
+<li><strong>BDA (BEV Data Augmentation)</strong>：在 BEV 空间对点云/特征做随机缩放和旋转，强迫模型学习几何结构而非纹理。</li>
+</ul>
+</li>
+</ul>
+<h3 id="74-memory-leak">7.4 内存泄漏 (Memory Leak)</h3>
+<ul>
+<li><strong>现象</strong>：程序跑了 10 分钟后 Crash，报错 OOM (Out of Memory)。</li>
+<li><strong>原因</strong>：Python 的 List 不断 append 历史帧用于调试但没清理；或者 PyTorch 的 Computation Graph 在某些变量上没 detach，导致显存里存了几万张图的梯度。</li>
+<li><strong>对策</strong>：推理阶段加上 <code>with torch.no_grad():</code>，并手动 <code>del</code> 不用的中间变量，及时调用 <code>torch.cuda.empty_cache()</code>（慎用，会降速，最好是复用 Buffer）。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter8.html" class="nav-link prev">← Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a><a href="chapter10.html" class="nav-link next">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md) →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

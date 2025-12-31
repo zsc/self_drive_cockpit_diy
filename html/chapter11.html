@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 11：Vision + Language → Action (VLA) 模型上车</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 1：项目范围、ODD 与 7V 总体架构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 2：车辆平台选择与可改装性评估</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 3：7V 相机与传感器选型与采购</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 4：传感器安装布置、线束与车载网络</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 7：Orin GPU / 域控制器硬件搭建</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 9：纯视觉感知 (Pure Vision Perception)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 11：Vision + Language → Action (VLA) 模型上车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-11vision-language-action-vla">Chapter 11：Vision + Language → Action (VLA) 模型上车</h1>
+<h2 id="1">1. 开篇段落</h2>
+<p>在第 9 章和第 10 章中，我们构建了标准的<strong>“感知-预测-规划-控制”模块化流水线</strong>。这种架构稳健且可解释，但存在<strong>信息瓶颈</strong>：感知模块把丰富的世界压缩成几个 3D 框，丢弃了大量“难以描述”的语义信息（如路人的眼神、前车的异常姿态、积水路面的反光）。</p>
+<p>本章我们将探索<strong>具身智能（Embodied AI）</strong>的前沿：<strong>VLA（Vision-Language-Action）模型</strong>。</p>
+<p>VLA 试图模仿人类的思维方式——直接将视觉（Vision）与常识（Language）映射到驾驶动作（Action）。在 DIY 自动驾驶中，VLA 的最大价值不在于替代所有代码，而在于解决<strong>长尾场景（Corner Cases）</strong>和实现<strong>自然语言交互</strong>。</p>
+<p><strong>本章将包含大量的工程细节</strong>：不仅是模型原理，更包括如何把“视频+CAN信号”清洗成训练数据，以及如何在资源受限的 NVIDIA Orin 平台上压榨出每一滴算力。</p>
+<p><strong>学习目标</strong>：</p>
+<ul>
+<li><strong>架构设计</strong>：如何将 Vision Transformer (ViT) 与 LLM 缝合，并设计动作输出头（Action Head）。</li>
+<li><strong>数据工程</strong>：掌握从 ROS bag 到 <code>(Image, Text, Action)</code> 三元组的自动化构建流水线。</li>
+<li><strong>动作空间</strong>：深入理解离散化 Token 策略与自车坐标系转换。</li>
+<li><strong>端侧部署</strong>：学习 Orin 上的 4-bit 量化（AWQ/GPTQ）、KV Cache 优化与 TensorRT-LLM 部署。</li>
+<li><strong>安全体系</strong>：构建“规则兜底”护栏，防止大模型“幻觉”导致物理事故。</li>
+</ul>
+<hr />
+<h2 id="2-vlm-vla">2. 核心论述：从 VLM 到 VLA</h2>
+<h3 id="21-llm">2.1 为什么要给车装上 LLM？</h3>
+<p>传统自动驾驶系统的痛点在于<strong>泛化性</strong>。</p>
+<ul>
+<li><strong>规则系统</strong>：<code>if 障碍物 == 锥桶 then 绕行</code>。</li>
+<li><strong>VLA 系统</strong>：<code>看到路上有个倒下的充气人偶 -&gt; 知识库检索：这东西是软的，但也可能是人 -&gt; 决策：减速并在保安全的前提下稍微借道绕行</code>。</li>
+</ul>
+<p>VLA 本质上是一个<strong>多模态大模型</strong>，它输入图像和 Prompt，输出文本推理（Reasoning）和驾驶轨迹（Trajectory）。</p>
+<h3 id="22">2.2 系统架构：混合专家模式</h3>
+<p>为了在 DIY 硬件（单颗 Orin）上落地，我们不推荐纯 End-to-End 黑盒，而是推荐<strong>VLA + 传统控制</strong>的混合架构。</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[ 输入流 ]                                       [ VLA 模型内部 (黑盒) ]</span>
+<span class="w">                                              </span><span class="na">+----------------------------+</span>
+<span class="na">(1) 图像流 (7V) --&gt; [特征提取] --&gt; [ViT Encoder] --&gt; [Projector] --+       |</span>
+
+<span class="w">    </span><span class="na">* 通常只用 Front / Front-Wide             (如 SigLIP/CLIP)     |       |</span>
+<span class="w">                                                                   </span><span class="na">v       |</span>
+<span class="na">(2) 文本指令 --&gt; [Tokenizer] ------------------------------&gt; [ LLM Backbone ]</span>
+<span class="w">    </span><span class="na">&quot;前方路口右转&quot;                                          (Llama3/Qwen2) |</span>
+
+<span class="w">    </span><span class="na">&quot;前方路口右转&quot;                                          (Llama3/Qwen2) |</span>
+<span class="w">                                                                   </span><span class="na">|       |</span>
+<span class="na">(3) 历史状态 --&gt; [Tokenizer] --------------------------------------+       |</span>
+<span class="w">    </span><span class="na">&quot;当前速度 30km/h&quot;                                              |       |</span>
+
+<span class="w">                                              </span><span class="na">+--------------------+-------+</span>
+<span class="w">                                              </span><span class="na">|                    |</span>
+<span class="k">[ 输出流 ]                                 [文本头]             [动作头]</span>
+<span class="w">                                              </span><span class="na">|                    |</span>
+<span class="w">                                     </span><span class="na">&quot;我看前面有施工...&quot;    &lt;ACT_X_12&gt;&lt;ACT_Y_45&gt;...</span>
+<span class="w">                                     </span><span class="na">(用于调试/解释)        (归一化的轨迹点)</span>
+<span class="w">                                                                   </span><span class="na">|</span>
+<span class="na">[ 执行流 ]                                                         v</span>
+<span class="w">                                                           </span><span class="k">[ 解析器 (Parser) ]</span>
+<span class="w">                                                                   </span><span class="na">| </span>
+<span class="w">                                                         </span><span class="na">+---------+---------+</span>
+<span class="w">                                                         </span><span class="na">| 轨迹安全性校验 (Filter)|</span>
+<span class="w">                                                         </span><span class="na">+---------+---------+</span>
+<span class="w">                                                                   </span><span class="na">|</span>
+<span class="w">                                                         </span><span class="k">[ MPC 轨迹跟踪控制器 ]</span>
+<span class="w">                                                                   </span><span class="na">|</span>
+<span class="w">                                                           </span><span class="k">[ 线控底盘 DBW ]</span>
+</code></pre></div>
+
+<h3 id="23">2.3 关键组件深度解析</h3>
+<h4 id="231-vision-encoder">2.3.1 视觉编码器 (Vision Encoder)</h4>
+<p>LLM 看不懂像素，必须先压缩成 Embedding。</p>
+<ul>
+<li><strong>推荐选型</strong>：SigLIP 或 CLIP-ViT-L/14。</li>
+<li><strong>DIY 权衡</strong>：Orin 显存有限，不要试图把 7 路相机的图都塞进去。<strong>Rule of Thumb</strong>：通常只输入<strong>前视主相机</strong>（处理红绿灯、车道）和<strong>前视广角</strong>（处理近处切入）。侧后方盲区检测建议仍由传统 CNN 负责，作为 VLA 的安全过滤器。</li>
+</ul>
+<h4 id="232-projector">2.3.2 投影层 (Projector)</h4>
+<p>连接视觉特征和 LLM 文本空间的桥梁。</p>
+<ul>
+<li><strong>MLP</strong>：简单，计算量小（LLaVA 方案）。</li>
+<li><strong>Q-Former / Resampler</strong>：能将不定长的视觉特征压缩成固定数量（如 64 个）Token，不仅节省显存，还能提高 LLM 推理速度（推荐）。</li>
+</ul>
+<h4 id="233-action-space">2.3.3 动作空间 (Action Space) —— 核心难点</h4>
+<p>VLA 到底输出什么？这是成败的关键。</p>
+<ul>
+<li><strong>方案 A：直接输出控制量（油门/方向盘）</strong><ul>
+<li><em>缺点</em>：不仅与车型强耦合（换辆车就要重训），而且非常危险。LLM 的输出带有随机性，直接控底盘容易画龙。</li>
+</ul>
+</li>
+<li><strong>方案 B：输出自然语言描述</strong><ul>
+<li><em>缺点</em>：“向左一点”太模糊，无法精确控制。</li>
+</ul>
+</li>
+<li><strong>方案 C：离散化轨迹 Token (Discretized Trajectory Tokens) —— <span style="color:green">推荐</span></strong><ul>
+<li><strong>原理</strong>：将未来 3 秒的轨迹点 $(x, y)$ 归一化到 <code>[0, 1000]</code> 的整数区间。</li>
+<li><strong>词表扩展</strong>：在 LLM 词表中新增 <code>&lt;BIN_0&gt;</code> 到 <code>&lt;BIN_1000&gt;</code> 等专用 Token。</li>
+<li><strong>输出格式</strong>：模型输出 <code>&lt;BIN_X_120&gt; &lt;BIN_Y_300&gt; &lt;BIN_X_130&gt; &lt;BIN_Y_310&gt; ...</code> 代表一系列路点。</li>
+<li><strong>优势</strong>：Transformer 擅长预测下一个 Token（分类任务），而不擅长回归浮点数。通过 Binning（分桶），我们将回归问题转化为了分类问题，大大提高了收敛速度。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="3-vla">3. 数据工程：构建 VLA 的“燃料”</h2>
+<p>没有数据，VLA 就是空壳。你需要构建一个自动化流水线（Data Pipeline），将你的驾驶日志转化为训练对。</p>
+<h3 id="31">3.1 原始数据需求</h3>
+<ul>
+<li><strong>视频</strong>：前视相机，推荐降采样到 10fps 甚至 2-3fps（VLA 不需要高频）。</li>
+<li><strong>里程计/IMU</strong>：车辆的世界坐标位置 $(x, y, \theta)$。</li>
+<li><strong>CAN 总线</strong>：车速、方向盘转角、转向灯状态。</li>
+</ul>
+<h3 id="32-auto-labeling-pipeline">3.2 自动化标注流水线 (Auto-Labeling Pipeline)</h3>
+<p>人工手写“我为什么这么开”是不可能的。我们需要利用“大模型教小模型”。</p>
+<ol>
+<li>
+<p><strong>轨迹提取 (Action Generation)</strong>：</p>
+<ul>
+<li>根据时间戳，切取未来 3-5 秒的车辆位置。</li>
+<li><strong>坐标转换（重中之重）</strong>：将世界坐标点转换到<strong>当前时刻的自车坐标系（Ego Frame）</strong>。</li>
+<li><em>为什么？</em> 模型需要学习“相对我当前位置往哪走”，而不是学习经纬度。</li>
+</ul>
+</li>
+<li>
+<p><strong>推理生成 (Reasoning Generation)</strong>：</p>
+<ul>
+<li>使用 GPT-4o 或云端 LLaVA-34B 等强力模型作为教师。</li>
+<li><strong>Input</strong>：关键帧图像 + 车辆发生的动作（文本描述，如“车辆减速并向左变道”）。</li>
+<li><strong>Prompt</strong>：“你是一个驾驶教练。看到这张图，而且已知司机采取了‘减速左转’的操作，请解释司机为什么要这么做？是因为红绿灯、障碍物还是导航？”</li>
+<li><strong>Output</strong>：生成高质量的推理文本（Reasoning）。</li>
+</ul>
+</li>
+<li>
+<p><strong>数据清洗</strong>：</p>
+<ul>
+<li>过滤掉静止不动的片段（除非是等红灯）。</li>
+<li>平衡数据：直行数据通常占 90%，需要大幅降采样，保留变道、转弯、交互等高价值数据</li>
+</ul>
+</li>
+</ol>
+<h3 id="33">3.3 训练策略</h3>
+<ul>
+<li><strong>Pre-training</strong>：通常基于现有的 VLM（如 LLaVA）起步，不需要从头预训练。</li>
+<li><strong>Instruction Tuning (SFT)</strong>：使用上述构建的 <code>(Image, Prompt) -&gt; (Reasoning, Trajectory Tokens)</code> 数据进行微调。</li>
+<li><strong>LoRA (Low-Rank Adaptation)</strong>：在 DIY 场景下，全量微调 7B 模型需要 4-8 张 A100。使用 LoRA 可以在单张 RTX 4090 上完成训练，效果损失很小。</li>
+</ul>
+<hr />
+<h2 id="4-orin">4. 端侧部署：Orin 上的极限挑战</h2>
+<p>Orin AGX (64GB) 的显存是统一的，系统、感知、规划都要抢。跑一个 7B 模型如果不优化，会直接 OOM（Out of Memory）。</p>
+<h3 id="41-quantization">4.1 模型量化 (Quantization)</h3>
+<ul>
+<li><strong>FP16</strong>：7B 模型约占 14GB 显存。</li>
+<li><strong>INT8</strong>：约占 7-8GB。</li>
+<li><strong>INT4 (AWQ/GPTQ)</strong>：约占 4-5GB。<span style="color:red"><strong>这是上车的唯一出路。</strong></span></li>
+<li><strong>推荐工具</strong>：<code>AutoGPTQ</code> 或 <code>TensorRT-LLM</code> 的量化工具链。AWQ 在保持精度方面表现优异，特别适合对精度敏感的驾驶任务。</li>
+</ul>
+<h3 id="42">4.2 推理引擎优化</h3>
+<p>不要直接用 HuggingFace 的 <code>model.generate()</code>，太慢。</p>
+<ul>
+<li><strong>TensorRT-LLM</strong>：NVIDIA 官方方案，针对 Orin 架构深度优化，支持 In-flight batching 和 PagedAttention。能将推理速度提升 2-4 倍。</li>
+<li><strong>vLLM</strong>：社区方案，吞吐量大，但在单 batch（单车）延迟上不如 TensorRT-LLM 极致。</li>
+<li><strong>KV Cache 显存管理</strong>：Transformer 推理需要缓存 Key/Value 矩阵。随着对话/轨迹生成变长，显存占用会线性增加。需要在 TensorRT-LLM 中限制最大 Sequence Length（如 512 或 1024），避免显存爆炸。</li>
+</ul>
+<h3 id="43">4.3 异步流水线设计</h3>
+<p>VLA 很慢（5-10Hz），控制必须快（100Hz）。</p>
+<div class="codehilite"><pre><span></span><code><span class="nl">Timeline</span><span class="p">:</span>
+<span class="n">T</span><span class="o">=</span><span class="mi">0</span><span class="n">ms</span><span class="w">   </span><span class="p">[</span><span class="n">Cam</span><span class="p">]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">VLA</span><span class="w"> </span><span class="n">Inference</span><span class="w"> </span><span class="n">Start</span><span class="p">]</span>
+<span class="n">T</span><span class="o">=</span><span class="mi">10</span><span class="n">ms</span><span class="w">  </span><span class="p">[</span><span class="n">AEB</span><span class="w"> </span><span class="n">Check</span><span class="p">]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">Control</span><span class="p">]</span><span class="w"> </span><span class="p">(</span><span class="n">基于上一帧</span><span class="w"> </span><span class="n">VLA</span><span class="w"> </span><span class="n">轨迹</span><span class="p">)</span>
+<span class="n">T</span><span class="o">=</span><span class="mi">20</span><span class="n">ms</span><span class="w">  </span><span class="p">[</span><span class="n">AEB</span><span class="w"> </span><span class="n">Check</span><span class="p">]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">[</span><span class="n">Control</span><span class="p">]</span>
+<span class="p">...</span>
+<span class="n">T</span><span class="o">=</span><span class="mi">150</span><span class="n">ms</span><span class="w"> </span><span class="p">[</span><span class="n">VLA</span><span class="w"> </span><span class="n">Inference</span><span class="w"> </span><span class="n">Done</span><span class="p">]</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">更新轨迹缓存</span><span class="w"> </span><span class="p">(</span><span class="n">Trajectory</span><span class="w"> </span><span class="n">Buffer</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><strong>策略</strong>：VLA 像是一个“战略家”，每 200ms 发送一次未来 3 秒的计划。MPC 控制器像是一个“执行官”，高频读取这个计划并执行。如果 VLA 卡住超过 500ms 没有新指令，MPC 应执行<strong>MRM（最小风险机动，如缓刹停车）</strong>。</li>
+</ul>
+<hr />
+<h2 id="5-safety-guardrails">5. 安全护栏 (Safety Guardrails)</h2>
+<p>这是区分“玩具”和“车”的关键。<strong>永远假设 LLM 在胡说八道。</strong></p>
+<h3 id="51">5.1 护栏层级</h3>
+<ol>
+<li><strong>Layer 1: 格式校验</strong><ul>
+<li>检查输出是否包含合法的 <code>&lt;BIN_...&gt;</code> Token。</li>
+<li>检查生成的轨迹点数量是否完整（如必须是 5 个点）。</li>
+</ul>
+</li>
+<li><strong>Layer 2: 运动学校验</strong><ul>
+<li>计算轨迹的曲率：是否需要 200km/h 过弯？</li>
+<li>计算加速度：是否超过 +/- 0.5g？</li>
+<li>如果违规，丢弃指令，执行“车道保持”或“减速”。</li>
+</ul>
+</li>
+<li><strong>Layer 3: 几何/地图校验 (Map Constraints)</strong><ul>
+<li>将 VLA 轨迹投影到 HD Map（如果可用）或占用栅格（Occupancy Grid）上。</li>
+<li><strong>核心逻辑</strong>：<code>if 轨迹点 in 障碍物区域 or 轨迹点 in 路沿外: REJECT</code>。</li>
+</ul>
+</li>
+<li><strong>Layer 4: 独立 AEB (Last Resort)</strong><ul>
+<li>无论 VLA 说什么，毫米波雷达检测到 TTC (Time to Collision) &lt; 1.5s，直接物理刹车。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="6">6. 本章小结</h2>
+<ul>
+<li><strong>VLA 是未来，也是猛兽</strong>：它赋予了车辆常识，但带来了不可预测性。</li>
+<li><strong>Token 是通用语言</strong>：将图像、文本、动作全部 Token 化，统一在一个 Transformer 中预测。</li>
+<li><strong>数据决定上限</strong>：训练数据的质量（尤其是推理文本的逻辑性）比模型参数量更重要。</li>
+<li><strong>Orin 部署必须量化</strong>：4-bit 量化 + TensorRT-LLM 是标准配置。</li>
+<li><strong>Trust but Verify</strong>：VLA 负责提出建议，规则代码负责批准建议。</li>
+</ul>
+<hr />
+<h2 id="7">7. 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1. VLA 坐标系理解</strong>
+VLA 模型输出的轨迹点是 $(x, y)$。如果直接使用 GPS 的经纬度训练，会发生什么问题？为什么必须使用 Ego-centric（自车中心）坐标系？</p>
+<details>
+<summary><strong>Hint</strong></summary>
+<p>思考一下，在不同的路口左转，经纬度变化规律一样？自车坐标系下的变化规律一样吗？</p>
+</details>
+<details>
+<summary><strong>参考答案</strong></summary>
+<p><strong>问题</strong>：如果在经纬度下训练，同样的“左转”动作，在地球不同位置的数值完全不同，模型难以学到动作的本质规律（平移不变性），导致无法收敛或泛化能力极差。
+<strong>原因</strong>：自车坐标系下，“左转”总是意味着 $y$ 坐标（横向）向左增加，$x$ 坐标（纵向）增加。这种模式在任何路口都是一致的，极大地降低了模型学习的难度。</p>
+</details>
+<p><strong>Q2. Prompt 工程</strong>
+设计一个 Prompt，用于输入给 VLM 教师模型（如 GPT-4V），让它根据图片和 CAN 信号生成解释。已知 CAN 信号显示：<code>speed: 0, brake: active</code>。</p>
+<details>
+<summary><strong>Hint</strong></summary>
+<p>需要包含上下文、当前状态、以及要求输出的格式。</p>
+</details>
+<details>
+<summary><strong>参考答案</strong></summary>
+<div class="codehilite"><pre><span></span><code>Role: Autonomous Driving Instructor.
+Input Image: [View of a crosswalk with a pedestrian]
+Telemetry: The car is currently stopped (Speed=0) with brakes engaged.
+Task: Explain WHY the car is behaving this way based on the visual evidence in the image.
+Output Format:
+Reasoning: &lt;Short explanation&gt;
+Target Action: &lt;Stop/Go/Yield&gt;
+</code></pre></div>
+
+<p><em>(预期输出: Reasoning: I see a pedestrian crossing the street from left to right. The car is stopped to yield to the pedestrian.)</em></p>
+</details>
+<p><strong>Q3. 量化计算</strong>
+一个 7B 参数的模型（Llama-2-7B），参数存储为 FP16（2 bytes）。
+(1) 模型权重占用多少显存？
+(2) 如果使用 INT4（0.5 bytes）量化，权重占用多少显存？
+(3) Orin Nano (8GB 内存) 能跑得动吗？（考虑系统开销）</p>
+<details>
+<summary><strong>Hint</strong></summary>
+<p>1B = $10^9$。除了权重，推理时还需要 KV Cache 和激活值显存。</p>
+</details>
+<details>
+<summary><strong>参考答案</strong></summary>
+<p>(1) FP16: $7 \times 10^9 \times 2 \text{ Bytes} \approx 14 \text{ GB}$。
+(2) INT4: $7 \times 10^9 \times 0.5 \text{ Bytes} \approx 3.5 \text{ GB}$。
+(3) <strong>勉强/困难</strong>。虽然权重仅占 3.5GB，但加上 Ubuntu 系统 (~1.5GB)、CUDA 上下文 (~0.5GB)、输入图像的视觉编码器 (~0.5GB) 和推理时的 KV Cache (~1-2GB)，8GB 内存会非常吃紧，极其容易 OOM 或频繁 Swap 导致卡顿。建议至少 16GB 内存（Orin NX/AGX）。</p>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q4. 编程题：世界坐标到自车坐标转换</strong>
+编写一个 Python 函数 <code>transform_to_ego(car_pose, future_points)</code>。</p>
+<ul>
+<li><code>car_pose</code>: <code>(x, y, yaw)</code>，当前车辆在世界坐标系的位置和航向角（弧度）。</li>
+<li><code>future_points</code>: list of <code>(x, y)</code>，未来轨迹点（世界坐标）。</li>
+<li>返回：转换后的局部坐标点列表。</li>
+</ul>
+<details>
+<summary><strong>Hint</strong></summary>
+<p>你需要用到旋转矩阵的逆变换。先平移（减去车位置），再旋转（减去车航向）。
+$$ x_{local} = (x_{world} - x_{car}) \cos(\theta) + (y_{world} - y_{car}) \sin(\theta) $$
+注意：这取决于你的坐标系义（x向前还是y向前）。假设 x向前，y向左。</p>
+</details>
+<details>
+<summary><strong>参考答案</strong></summary>
+<div class="codehilite"><pre><span></span><code><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+
+<span class="k">def</span> <span class="nf">transform_to_ego</span><span class="p">(</span><span class="n">car_pose</span><span class="p">,</span> <span class="n">future_points</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Transforms points from World Frame to Ego Frame.</span>
+<span class="sd">    Standard: X-forward, Y-left.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">,</span> <span class="n">cyaw</span> <span class="o">=</span> <span class="n">car_pose</span>
+    <span class="n">ego_points</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="c1"># 旋转矩阵 (逆向旋转，即旋转 -cyaw)</span>
+    <span class="c1"># R = [ cos  sin]</span>
+    <span class="c1">#     [-sin  cos]</span>
+    <span class="n">cos_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">cyaw</span><span class="p">)</span>
+    <span class="n">sin_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">cyaw</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">px</span><span class="p">,</span> <span class="n">py</span> <span class="ow">in</span> <span class="n">future_points</span><span class="p">:</span>
+        <span class="c1"># 1. 平移</span>
+        <span class="n">dx</span> <span class="o">=</span> <span class="n">px</span> <span class="o">-</span> <span class="n">cx</span>
+        <span class="n">dy</span> <span class="o">=</span> <span class="n">py</span> <span class="o">-</span> <span class="n">cy</span>
+
+        <span class="c1"># 2. 旋转 (投影到车身轴)</span>
+        <span class="c1"># x_ego 是 dx 在车头方向的投影</span>
+        <span class="c1"># y_ego 是 dy 在车身左侧方向的投影</span>
+        <span class="n">x_ego</span> <span class="o">=</span> <span class="n">dx</span> <span class="o">*</span> <span class="n">cos_a</span> <span class="o">+</span> <span class="n">dy</span> <span class="o">*</span> <span class="n">sin_a</span>
+        <span class="n">y_ego</span> <span class="o">=</span> <span class="o">-</span><span class="n">dx</span> <span class="o">*</span> <span class="n">sin_a</span> <span class="o">+</span> <span class="n">dy</span> <span class="o">*</span> <span class="n">cos_a</span>
+
+        <span class="n">ego_points</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">x_ego</span><span class="p">,</span> <span class="n">y_ego</span><span class="p">))</span>
+
+    <span class="k">return</span> <span class="n">ego_points</span>
+</code></pre></div>
+
+</details>
+<p><strong>Q5. 思考题：因果混淆 (Causal Confusion)</strong>
+在训练 VLA 时，如果入的图像中包含了<strong>仪表盘</strong>（能看到刹车灯亮起或速度表读数），会发生什么严重后果？模型会学到什么“作弊”手段？</p>
+<details>
+<summary><strong>Hint</strong></summary>
+<p>模型是懒惰的，它会寻找通过 loss 最短的路径。</p>
+</details>
+<details>
+<summary><strong>参考答案</strong></summary>
+<p><strong>后果</strong>：模型会产生<strong>因果混淆</strong>。
+<strong>解释</strong>：模型会发现：“只要图像里那个红灯（刹车指示灯）亮了，输出动作就是‘刹车’”。它不再观察路面的行人或红绿灯，而是通过“偷看”自己的状态来预测动作。
+<strong>实际上车时</strong>：这是灾难性的。因为上车时，刹车灯是<strong>结果</strong>，不是<strong>原因</strong>。模型会等待刹车灯亮才输出刹车指令，但刹车灯不亮它就不输出，导致车辆永远不会主动刹车，形成死锁。
+<strong>解决</strong>：Crop（裁剪）图像，严禁将车辆内部仪表盘、方向盘等状态信息放入视觉输入中。</p>
+</details>
+<hr />
+<h2 id="8-gotchas">8. 常陷阱与错误 (Gotchas)</h2>
+<h3 id="81-tokenizer">8.1 "Tokenizer" 的数字陷阱</h3>
+<ul>
+<li><strong>陷阱</strong>：使用默认的 Llama Tokenizer 处理坐标数字 "128"。</li>
+<li><strong>现象</strong>：Tokenizer 可能会把它拆成 "1", "2", "8" 或者 "12", "8"。对于模型来说，"128" 和 "129" 在 Embedding 空间中可能毫无关系，甚至距离很远。</li>
+<li><strong>解决</strong>：务必使用 <strong>Special Tokens</strong> 策略（如 <code>&lt;BIN_128&gt;</code>）或修改 Tokenizer 确保数字不被拆分，或者直接回归归一化的浮点数（虽然较难收敛）。在 DIY 中，推荐扩展词表法。</li>
+</ul>
+<h3 id="82">8.2 多相机融合的带宽灾难</h3>
+<ul>
+<li><strong>陷阱</strong>：试图把 6 路环视 + 1 路前视全部喂给 VLA。</li>
+<li><strong>现象</strong>：Prompt 长度爆炸（每张图 256 tokens * 7 = 1792 tokens），Orin 的显存瞬间被 KV Cache 吃光，推理延迟飙升到 1秒/帧。</li>
+<li><strong>Rule of Thumb</strong>：VLA 核心只看<strong>前视（Front）</strong>。侧后方的情况应该由轻量级检测网络处理，并以文本形式（如 Prompt: "Left lane is occupied"）或在后处理段注入。不要让 LLM 充当环视感知器。</li>
+</ul>
+<h3 id="83">8.3 坐标系定义不一致</h3>
+<ul>
+<li><strong>陷阱</strong>：数据处理用的是 "X-Right, Y-Down"（图像坐标系），控制接口用的是 "X-Forward, Y-Left"（车辆坐标系）。</li>
+<li><strong>现象</strong>：车在直行时正常，一旦要转弯，就会反向猛打方向盘，或者在该加速时减速。</li>
+<li><strong>调试</strong>：在实车测试前，必须进行<strong>可视化回放（Visual Replay）</strong>。将模型生成的轨迹点画在原始视频上，肉眼检查其逻辑是否符合人类直觉。</li>
+</ul>
+<h3 id="84-system-prompt">8.4 忽略了 System Prompt</h3>
+<ul>
+<li><strong>陷阱</strong>：直接问模型 "What to do?"。</li>
+<li><strong>现象</strong>：模型开始写诗、讲笑话或者输出通用的安全建议（“请注意安全驾驶”），而不是输出轨迹。</li>
+<li><strong>解决</strong>：System Prompt 必须强力约束角色和输出格式。例如："You are a strict trajectory planner. Output ONLY JSON."。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter10.html" class="nav-link prev">← [Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</a><a href="chapter12.html" class="nav-link next">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战） →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
