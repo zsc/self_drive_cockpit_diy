@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Appendix：清单、模板与术语表 (Reference, Templates & SOPs)</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 1：项目范围、ODD 与 7V 总体架构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 2：车辆平台选择与可改装性评估</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 3：7V 相机与传感器选型与采购</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 4：传感器安装布置、线束与车载网络</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 7：Orin GPU / 域控制器硬件搭建</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 9：纯视觉感知 (Pure Vision Perception)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 11：Vision + Language → Action (VLA) 模型上车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter13.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 13：导航软件接入（路线规划/车道级引导/语音播报）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter14.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter15.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 15: SR/AVM 环视系统与低速泊车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter16.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 16：扬声器、麦克风阵列与语音交互链路</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter17.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 17: 胎噪/风噪/发动机噪 主动降噪 (ANC)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter18.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 18: OTA 机制（A/B 分区、签名、灰度与回滚）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter19.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 19：日志回流与数据闭环（Data Loop）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter20.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 20: 测试验证、网络安全与合规</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter21.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Appendix：清单、模板与术语表 (Reference, Templates & SOPs)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="appendix-reference-templates-sops">Appendix：清单、模板与术语表 (Reference, Templates &amp; SOPs)</h1>
+<h2 id="1">1. 开篇段落</h2>
+<p>本附录汇总了 DIY 自动驾驶项目中所需的<strong>硬核工程资料</strong>。在前述章节中，我们解决了“为什么做”和“怎么设计”的问题，本章解决“买什么”、“怎么接线”、“怎么验收”以及“出问题查哪里”的具体落地问题。</p>
+<p>这里的内容源自无数次炸机、烧板子、丢数据和深夜调试的教训。无论是采购阶段的避坑，还是上车前的最后检查（Pre-flight Check），请严格遵循本章提供的标准作业程序（SOP）。</p>
+<hr />
+<h2 id="2-bom-detailed-bom">2. 详细 BOM 参考与选型指南 (Detailed BOM)</h2>
+<p><strong>Rule of Thumb</strong>: 永远不要相信“标称参数。消费级线材在车规级震动下就是定时炸弹。预算规划时，请遵循 <strong>4:4:2 原则</strong>（40% 核心计算与传感器，40% 线控改装与结构线束，20% 备件与损耗）。</p>
+<h3 id="a11-compute-infra">A.1.1 计算与基础架构 (Compute &amp; Infra)</h3>
+<p>| 子系统 | 关键部件 | 推荐规格/型号参考 | 数量 | 避坑指南 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">子系统</th>
+<th style="text-align: left;">关键部件</th>
+<th style="text-align: left;">推荐规格/型号参考</th>
+<th style="text-align: left;">数量</th>
+<th style="text-align: left;">避坑指南</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>主算力</strong></td>
+<td style="text-align: left;">SoC</td>
+<td style="text-align: left;"><strong>NVIDIA Orin AGX (64GB)</strong></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">32GB 显存跑大模型（VLA/BEV）会非常吃力，建议直接上 64GB。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>载板</strong></td>
+<td style="text-align: left;">Carrier Board</td>
+<td style="text-align: left;"><strong>Connect Tech / AVerMedia / Seeed</strong> (带 GMSL 接口版)</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">必须确认是否自带 GMSL 解串芯片，否则需要买额外的采集卡。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>存储</strong></td>
+<td style="text-align: left;">SSD</td>
+<td style="text-align: left;"><strong>Samsung 990 Pro / WD Black (2TB)</strong></td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">一块装系统，一块做数据盘（LVM 分区）。必须是 TLC/MLC，严禁 QLC。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>网络</strong></td>
+<td style="text-align: left;">Switch</td>
+<td style="text-align: left;"><strong>万兆非网管交换机</strong> (10GbE)</td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">激光雷达和 Orin 之间数据量大，千兆可能瓶颈。需改 12V 供电。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>授时</strong></td>
+<td style="text-align: left;">GNSS/IMU</td>
+<td style="text-align: left;"><strong>Xsens MTi / NovAtel / 北斗星通</strong></td>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">必须支持 PTP (IEEE 1588) 或 PPS 硬件脉冲输出。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a12-7v-sensors">A.1.2 7V 传感器套件 (Sensors)</h3>
+<p>| 角色 | 推荐 Sensor | 镜头规格 (FOV) | 接口 | 备注 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">角色</th>
+<th style="text-align: left;">推荐 Sensor</th>
+<th style="text-align: left;">镜头规格 (FOV)</th>
+<th style="text-align: left;">接口</th>
+<th style="text-align: left;">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>前视主摄</strong></td>
+<td style="text-align: left;"><strong>IMX490 / AR0820</strong></td>
+<td style="text-align: left;">30° (远距) + 120° (广角)</td>
+<td style="text-align: left;">GMSL2</td>
+<td style="text-align: left;">需要高动态范围 (HDR &gt; 120dB) 应对进出隧道光线变化。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>环视 (AVM)</strong></td>
+<td style="text-align: left;"><strong>IMX390 / OV10640</strong></td>
+<td style="text-align: left;">190° (鱼眼)</td>
+<td style="text-align: left;">GMSL2</td>
+<td style="text-align: left;">4个相机需严格一致，最好同一批次，保证白平衡统一。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>后视</strong></td>
+<td style="text-align: left;"><strong>IMX390</strong></td>
+<td style="text-align: left;">60° - 90°</td>
+<td style="text-align: left;">GMSL2</td>
+<td style="text-align: left;">需具备防雨/斥水镀膜。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>线缆</strong></td>
+<td style="text-align: left;">Fakra Coax</td>
+<td style="text-align: left;"><strong>Amphenol / Rosenberger</strong></td>
+<td style="text-align: left;">定制</td>
+<td style="text-align: left;">长度需实测。超过 5米 必须上加粗屏蔽线。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="a13-control-power">A.1.3 线控与电源 (Control &amp; Power)</h3>
+<p>| 部件 | 说明 | 关键参数 | 备注 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">部件</th>
+<th style="text-align: left;">说明</th>
+<th style="text-align: left;">关键参数</th>
+<th style="text-align: left;">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>线控底盘</strong></td>
+<td style="text-align: left;">转向/制动/驱动</td>
+<td style="text-align: left;">CAN / CAN-FD</td>
+<td style="text-align: left;">必须确认是否开放<strong>底层协议</strong> (DBC文件)。不要买封闭协议的车。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>CAN卡</strong></td>
+<td style="text-align: left;">USB转CAN</td>
+<td style="text-align: left;"><strong>Kvaser / PEAK / Vector</strong></td>
+<td style="text-align: left;">2路</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>稳压电源</strong></td>
+<td style="text-align: left;">DC-DC</td>
+<td style="text-align: left;">输入 9-36V，输出 12V/24V</td>
+<td style="text-align: left;">500W+</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>急停开关</strong></td>
+<td style="text-align: left;">E-Stop</td>
+<td style="text-align: left;">物理切断</td>
+<td style="text-align: left;">红色蘑菇头</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-wiring-sop">3. 线束工程与接插件规范 (Wiring SOP)</h2>
+<h3 id="a21">A.2.1 接插件选型金字塔</h3>
+<ul>
+<li><strong>Tier 1 (严禁使用)</strong>: 杜邦线、拧在一起用胶带缠、家用接线排。</li>
+<li><strong>Tier 2 (仅限原型/车内)</strong>: JST-SM, XT60 (无人机常用，但在车上抗震一般), 航空插头 (GX12/GX16)。</li>
+<li><strong>Tier 3 (车规级/推荐)</strong>:<ul>
+<li><strong>TE Superseal 1.5</strong>: 防水，便宜，压接工具易得。</li>
+<li><strong>Deutsch DT Series</strong>: 工业标准，极其可靠，防水防尘 IP68。</li>
+<li><strong>Molex Mini-Fit</strong>: 适合板端电源连接。</li>
+</ul>
+</li>
+</ul>
+<h3 id="a22-crimp-quality-check">A.2.2 压接质量检查 (Crimp Quality Check)</h3>
+<p>很多“软件调试不通”的问题，其实是“端子没压好”。</p>
+<div class="codehilite"><pre><span></span><code>[ 压接剖面示意图 ]
+
+   (正确)            (错误：空隙)        (错误：切断铜丝)
+   /====\             /====\             /====\
+  | 铜丝 |           | .  . |           |    .| (铜丝少)
+  | 挤压 |           |  ..  |           |____|
+   \====/             \====/             
+  完全填充           存在空隙           线芯受损
+
+检查点：
+
+1. 绝缘层压接：绝缘皮是否也被尾部卡扣咬住？（提供抗拉强度）
+2. 铜丝压接：是否可见铜丝切面变形挤压在一起？
+3. 拉拔测试：用力拉（约 50N），端子不应脱落。
+</code></pre></div>
+
+<h3 id="a23-grounding-shielding">A.2.3 接地与屏蔽 (Grounding &amp; Shielding)</h3>
+<ul>
+<li><strong>单点接地</strong>：所有 12V 设备的负极汇聚到一个公共接地点（Busbar），再由此点连接车身底盘。避免“菊花链”式串联接地。</li>
+<li><strong>屏蔽层处理</strong>：传感器的屏蔽网（Shield）<strong>只在计算平台一侧接地</strong>，传感器端悬空，防止形成地环路（Ground Loop）引入干扰。</li>
+</ul>
+<hr />
+<h2 id="4-calibration-setup">4. 标定板制作与标定场搭建 (Calibration Setup)</h2>
+<h3 id="a31">A.3.1 标定板制作规范</h3>
+<p>不要指望普通的打印店能打出高精度。</p>
+<ol>
+<li><strong>图案选择</strong>:<ul>
+<li><strong>Checkerboard (棋盘格)</strong>: 精度最高，角点检测最准。推荐用于内参。</li>
+<li><strong>AprilTag</strong>: 鲁棒性好，允许部分遮挡。推荐用于外参（联合标定）。</li>
+</ul>
+</li>
+<li><strong>材质要求</strong>:<ul>
+<li><strong>基板</strong>: 5mm+ 厚度的铝塑板或蜂窝铝板（保证平整度 &lt; 1mm）。</li>
+<li><strong>贴纸</strong>: 户外车贴材质，<strong>哑光覆膜 (Matte Lamination)</strong>。严禁使用光面，反光会导致算法失效。</li>
+</ul>
+</li>
+<li><strong>尺寸建议</strong>:<ul>
+<li>内参标定：A3 - A2 大小。</li>
+<li>外参标定（7V）：至少 100cm x 80cm，甚至需要定制 2米 x 1米的大板。</li>
+</ul>
+</li>
+</ol>
+<h3 id="a32-the-garage-setup">A.3.2 标定场布置 (The Garage Setup)</h3>
+<div class="codehilite"><pre><span></span><code>       [ Wall ]
+          |
+   (标定板A)      (标定板B)
+      |              |
+------+--------------+------
+      |    [车辆]    |
+      |   /      \   |
+(标定板D) | (7V) | (标定板C)
+      |   \______/   |
+
+      |   \______/   |
+      |              |
+
+------+--------------+------
+      |              |
+</code></pre></div>
+
+<ul>
+<li><strong>光照</strong>: 均匀的漫反射光（如阴天室外，或室内打柔光灯）。避免阳光直射产生阴影。</li>
+<li><strong>空间</strong>: 车辆四周需留出至少 3 米的净空区域。</li>
+<li><strong>地面</strong>: 尽量平整，最好有纹理（利于各种 SLAM 算法初始化）。</li>
+</ul>
+<hr />
+<h2 id="5-checklists">5. 关键流程验收清单 (Checklists)</h2>
+<h3 id="a51-installation-sign-off">A.5.1 机械与电气安装验收 (Installation Sign-off)</h3>
+<ul>
+<li>[ ] <strong>紧固件检查</strong>: 所有相机螺丝已打螺纹胶 (Loctite 243)，并画上防松标记线。</li>
+<li>[ ] <strong>散热检查</strong>: Orin 进风口温度 &lt; 40°C，出风口无遮挡。</li>
+<li>[ ] <strong>电压检查</strong>: <ul>
+<li>熄火状态：电池电压 &gt; 12.5V。</li>
+<li>怠速状态：发电机电压 13.5V - 14.5V。</li>
+<li>满载状态（计算全开）：电压波动 &lt; 0.5V。</li>
+</ul>
+</li>
+<li>[ ] <strong>线束应力</strong>: 所有接插件处留有 5cm "Service Loop"（松弛环），线束隔 20cm 用扎带固定。</li>
+</ul>
+<h3 id="a52-pre-calibration-sign-off">A.5.2 软件与传感器验收 (Pre-Calibration Sign-off)</h3>
+<ul>
+<li>[ ] <strong>设备树</strong>: <code>ls /dev/video*</code> 数量正确，顺序固定（通过 udev rule 绑定）。</li>
+<li>[ ] <strong>丢帧率</strong>: 运行 <code>ros2 topic hz</code> 10分钟，FPS 波动 &lt; 1%。</li>
+<li>[ ] <strong>时间同步</strong>:<ul>
+<li>PTP 状态为 <code>SLAVE</code>。</li>
+<li>Offset from Master &lt; 100μs (微秒级)。</li>
+</ul>
+</li>
+<li>[ ] <strong>图像质量</strong>:<ul>
+<li>无过曝/欠曝。</li>
+<li>色彩正常（无红移/绿移）。</li>
+<li>无明显的 EMI 横纹干扰。</li>
+</ul>
+</li>
+</ul>
+<h3 id="a53-pre-drive-checklist">A.5.3 自动驾驶上路前检查 (Pre-Drive Checklist)</h3>
+<p><strong>每次</strong> 进入测试场前必须执行：</p>
+<ol>
+<li><strong>急停测试</strong>: 原地按下急停按钮，确认方向盘锁死/动力切断。</li>
+<li><strong>胎压检查</strong>: 四轮气压一致（影响轮速计与外参）。</li>
+<li><strong>存储空间</strong>: 剩余空间 &gt; 100GB。</li>
+<li><strong>模型版本</strong>: 确认加载的权重文件 MD5 校验码与发布版本一致。</li>
+<li><strong>RTK 状态</strong>: 差分信号 <code>Fixed</code> (解算质量 4 或 5)。</li>
+</ol>
+<hr />
+<h2 id="6-logic-templates">6. 常用脚本逻辑模 (Logic Templates)</h2>
+<h3 id="a61-systemd-logic">A.6.1 自动驾驶启动守护 (Systemd Logic)</h3>
+<p>不要手动敲命令启动，写成 Systemd 服务。</p>
+<p><strong>伪代码逻辑 (<code>ad-stack.service</code>)</strong>:</p>
+<ol>
+<li><strong>Unit</strong>:<ul>
+<li><code>After=network-online.target time-sync.target</code> (等网通、等时间准)。</li>
+</ul>
+</li>
+<li><strong>Service</strong>:<ul>
+<li><code>ExecStartPre=/usr/bin/check_hardware.sh</code> (运行硬件自检脚本)。</li>
+<li><code>ExecStart=/opt/nvidia/run_planning_stack.sh</code>。</li>
+<li><code>Restart=on-failure</code> (崩溃自动重启)。</li>
+<li><code>RestartSec=5s</code>。</li>
+</ul>
+</li>
+<li><strong>Watchdog (软件看门狗)</strong>:<ul>
+<li>应用层必须每 2 秒 <code>sd_notify("WATCHDOG=1")</code>。</li>
+<li>如果超时，Systemd 会杀掉进程并重启，同时触发报警。</li>
+</ul>
+</li>
+</ol>
+<h3 id="a62-log-rotation">A.6.2 日志自动清理与回流 (Log Rotation)</h3>
+<p><strong>脚本逻辑</strong>:</p>
+<ol>
+<li><strong>挂载</strong>: 检查 SSD 挂载点 <code>/mnt/data</code>。</li>
+<li><strong>空间检查</strong>: <ul>
+<li>如果使用率 &gt; 85%：</li>
+<li>按时间排序，找到最旧的文件夹。</li>
+<li>删除，直到使用率 &lt; 70%。</li>
+</ul>
+</li>
+<li><strong>标记</strong>:<ul>
+<li>检查是否有 <code>flagged</code> 标记（人触发的接管/事故数据）。</li>
+<li>Flagged 数据<strong>永不自动删除</strong>，必须上传云端后手动清理。</li>
+</ul>
+</li>
+<li><strong>压缩</strong>:<ul>
+<li>每天凌晨 3 点，将前一天的非 Flagged 数据压缩为 <code>.lz4</code> 格式。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="7-troubleshooting-decision-tree">7. 故障排查决策树 (Troubleshooting Decision Tree)</h2>
+<h3 id="1-200ms">现象 1：感知画面延迟大 (&gt;200ms)</h3>
+<ul>
+<li><strong>Step 1</strong>: 检查系统负载 (<code>htop / tegrastats</code>)。<ul>
+<li><em>GPU 100%?</em> -&gt; 模型太大或 TensorRT 未优化。</li>
+<li><em>CPU 单核 100%?</em> -&gt; 存在代码死循环或不必要的内存拷贝。</li>
+</ul>
+</li>
+<li><strong>Step 2</strong>: 检查带宽。<ul>
+<li><em>PCIE 总线打满?</em> -&gt; 可能是相机驱动在做内存频繁搬运，未开启 Zero-Copy。</li>
+</ul>
+</li>
+<li><strong>Step 3</strong>: 检查可视化端。<ul>
+<li>是 Rviz/Foxglove 渲染慢，还是实际数据慢？(对比 Header timestamp 与 Now)。</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-s-shape-oscillation">现象 2：车辆控制画龙 (S-Shape Oscillation)</h3>
+<ul>
+<li><strong>Step 1</strong>: 检查定位。<ul>
+<li><em>定位漂移?</em> -&gt; 检查 RTK 信号或 SLAM 匹配度。</li>
+</ul>
+</li>
+<li><strong>Step 2</strong>: 检查前视相机外参。<ul>
+<li><em>Yaw角误差?</em> -&gt; 即使 1° 的 Yaw 误差也会导致车道线投影偏离，导致控制器误修整。</li>
+</ul>
+</li>
+<li><strong>Step 3</strong>: 检查控制参数 (PID/LQR/MPC)。<ul>
+<li><em>P项过大?</em> -&gt; 响应过激。</li>
+<li><em>预瞄距离太短?</em> -&gt; 导致对近处误差反应过度。</li>
+</ul>
+</li>
+</ul>
+<h3 id="3">现象 3：相机偶尔掉线</h3>
+<ul>
+<li><strong>Step 1</strong>: 摸温度。<ul>
+<li><em>烫手?</em> -&gt; 传感器过热保护。加散热片或导热胶。</li>
+</ul>
+</li>
+<li><strong>Step 2</strong>: 晃线束。<ul>
+<li><em>一晃就掉?</em> -&gt; 接插件虚接或压接质量差。重做线束。</li>
+</ul>
+</li>
+<li><strong>Step 3</strong>: 查供电。<ul>
+<li><em>电压瞬间跌落?</em> -&gt; 车辆启动电机动作时拉低了电压。需要加装稳压隔离。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="8-glossary">8. 术语表 (Glossary)</h2>
+<h3 id="_1">硬件类</h3>
+<ul>
+<li><strong>FPD-Link / GMSL</strong>: 两种竞争的车载高速视频传输标准（TI vs Maxim）。互不兼容。</li>
+<li><strong>IMU (Inertial Measurement Unit)</strong>: 惯性测量单元。通常包含 3轴陀螺仪 + 3轴加速度计。</li>
+<li><strong>CAN-FD</strong>: Flexible Data-rate CAN。比传统 CAN 更快（可达 5-8Mbps），负载更大（64字节 payload）。</li>
+<li><strong>IPC (Industrial PC)</strong>: 工控机。在 DIY 早期常代替域控制器，但功耗体积大。</li>
+</ul>
+<h3 id="_2">软件与算法类</h3>
+<ul>
+<li><strong>Middleware (中间件)</strong>: 连接操作系统与应用程序的软件层，如 ROS2, CyberRT, DDS。</li>
+<li><strong>Zero-Copy (零拷贝)</strong>: 指数据在不同模块间传输时（如相机驱动-&gt;感知模型），不进行内存复制，直接传递指针，极大降低延迟。</li>
+<li><strong>TensorRT</strong>: NVIDIA 的深度学习推理加速引擎。模型上车必须经过这一步转换 (ONNX -&gt; TRT Engine)。</li>
+<li><strong>Extrinsics (外参)</strong>: 描述传感器相对于车体坐标系的旋转 (R) 和平移 (T)。</li>
+<li><strong>Intrinsics (内参)</strong>: 描述相机自身的焦距、光心和畸变系数。</li>
+</ul>
+<h3 id="_3">安全与流程类</h3>
+<ul>
+<li><strong>Disengagement (接管)</strong>: 自动驾驶系统被人类驾驶员中断（转动方向盘或踩刹车）。是评价系统成熟度的核心指标。</li>
+<li><strong>Heartbeat (心跳)</strong>: 周期性的信号，证明程序还活着。一旦停止，看门狗会咬人。</li>
+<li><strong>OOD (Out of Distribution)</strong>: 分布外数据。指训练集中未出现过的场景（如：马路中间的紫色恐龙），是 AI 犯错的主要原因。</li>
+</ul>
+<hr />
+<h2 id="9">9. 练习题</h2>
+<details>
+<summary><strong>习题 A.1：线束负载计算 (基础题)</strong></summary>
+<p><strong>题目</strong>：你有一个 Orin AGX (最大功率 60W) 和 8 个 GMSL 相机 (每个 3W)，以及一个激光雷达 (20W)。</p>
+<ol>
+<li>总功率是多少？</li>
+<li>如果使用 12V 供电，电流是多少？</li>
+<li>根据 AWG 线规表，你需要多粗的线缆作为主电源线？(假设线长 3米，允许压降 3%)</li>
+</ol>
+<p><strong>Hint</strong>：P=UI。查阅 AWG Ampacity Chart。</p>
+<p><strong>参考答案</strong>：</p>
+<ol>
+<li><strong>总功率</strong>：60 + (8 * 3) + 20 = 104W。安全起见按 120W 设计。</li>
+<li><strong>电流</strong>：120W / 12V = 10A。</li>
+<li><strong>线规选择</strong>：<ul>
+<li>10A 电流，3米长度。如果用太细的线，压降会很大。</li>
+<li>查表可知，18 AWG 虽能载流 10A，但在 3米距离下压降可能过大。</li>
+<li><strong>推荐</strong>：使用 <strong>14 AWG (2.08 mm²)</strong> 或更粗的 <strong>12 AWG</strong> 线缆作为主干供电，以保证电压稳定。</li>
+</ul>
+</li>
+</ol>
+</details>
+<details>
+<summary><strong>习题 A.2：标定场景断 (挑战题)</strong></summary>
+<p><strong>题目</strong>：在进行 7V 联合外参标定时，你发现后视相机的重投影误差（Reprojection Error）始终在 5 个像素以上，而其他相机都在 1 像素以内。
+请列出 3 个可能的物理原因（非代码原因）。</p>
+<p><strong>Hint</strong>：想想后视相机的安装位置和车辆结构。</p>
+<p><strong>参考答案</strong>：</p>
+<ol>
+<li><strong>尾门未关紧</strong>：后视相机通常装在尾门上。如果标定时尾门没关死，或者尾门铰链松动，相机实际位置与标定初值不符。</li>
+<li><strong>标定板反光</strong>：后视相机通常视场较大且朝下，容易拍到标定板表面的镜面反光（如果没用哑光板），导致角点提取错误。</li>
+<li><strong>安装角度过大</strong>：如果后视相机严重朝下（俯视），而标定板垂直竖立，两者夹角过大，导致棋盘格在图像中严重变形，角点提取精度下降。应将标定板斜放。</li>
+</ol>
+</details>
+<details>
+<summary><strong>习题 A.3：SOP 违规后果分析 (开放题)</strong></summary>
+<p><strong>题目</strong>：某同学在改装线控底盘时，为了省事，将线控模块的急停回路（E-Stop）直接短接了（即软件显示急停正常，但物理按钮没接）。在一次调试中，车辆规划模块死机，输出了一个恒定的油门指令。
+请推演接下来的后果，以及正确的急停设计应该如何挽救这个场景。</p>
+<p><strong>参考答案</strong>：</p>
+<ul>
+<li><strong>后果</strong>：<ul>
+<li>规划死机，油门卡死。</li>
+<li>驾驶员踩刹车（如果是 EHB 线控刹车，可能被死机的软件指令覆盖，或者刹车变硬踩不动）。</li>
+<li>驾驶员拍下急停按钮 -&gt; <strong>无效</strong>（因为被短接了）。</li>
+<li>车辆全速撞向障碍物，只能依赖物理碰撞或切断整车电源（如果是燃油车很难）。</li>
+</ul>
+</li>
+<li><strong>正确设计</strong>：<ul>
+<li>急停按钮应串联在<strong>线控驱动器的供电主回路</strong>或<strong>使能引脚 (Enable Pin)</strong> 上。</li>
+<li>要按下按钮，驱动器立刻断电/去使能，物理上切断电机扭矩输出，无论软件发什么指令都无效。</li>
+</ul>
+</li>
+</ul>
+</details>
+<details>
+<summary><strong>习题 A.4：日志策略设计 (进阶题)</strong></summary>
+<p><strong>题目</strong>：你的车每天产生 2TB 数据，但你的上传带宽只有每天 50GB。请设计一个基于“价值”的日志回流策略（Trigger Strategy），决定哪些数据被保留上传。</p>
+<p><strong>Hint</strong>：什么数据对模型训练最有价值？</p>
+<p><strong>参考答案</strong>：</p>
+<ol>
+<li><strong>基于接管 (Disengagement)</strong>：只要检测到人工介入（转动方向盘 &gt; 3Nm 或 踩刹车），自动保存接管前 30秒 + 后 10秒的数据。这是最高价值的负样本。</li>
+<li><strong>基于感知置信度 (Uncertainty)</strong>：当感知模型对前方物体的分类置信度低于 0.4（例如看不清是什么车）时，触发记录。</li>
+<li><strong>基于预测误差</strong>: 当实际车辆轨迹与 3秒前的预测轨迹偏差 &gt; 1米时，触发记录（说明预测模型错了）。</li>
+<li><strong>随机样</strong>: 每小时随机抽取 1分钟数据（防止模型遗忘常规场景）。<ul>
+<li>策略：优先上传 1, 3，次选 2，最后 4。其余数据在本地覆盖删除。</li>
+</ul>
+</li>
+</ol>
+</details>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter20.html" class="nav-link prev">← Chapter 20: 测试验证、网络安全与合规</a><a href="CLAUDE.html" class="nav-link next">Untitled →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
