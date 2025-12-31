@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class="active"><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-6-drive-by-wire">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</h1>
+<blockquote>
+<p><strong>🛑 红色警报：生命安全条款</strong></p>
+<p>进行线控改装时，请时刻铭记：<strong>你的代码将直接控制数吨重的钢铁巨兽。</strong></p>
+<ol>
+<li><strong>物理急停（Hardware E-Stop）是必须的</strong>：不要相信软件急停。必须有一个物理切断执行器供电的大按钮。</li>
+<li><strong>保留原车机械链路</strong>：严禁拆除原车的转向柱、液压制动管路。线控系统应作为“外挂”或“并联”存在，而非替代。</li>
+<li><strong>调试原则</strong>：先台架（轮子悬空），再低速（怠速蠕行），最后才上速度。永远在封闭场地测试。</li>
+</ol>
+</blockquote>
+<h2 id="61">6.1 线控分级：从简单的纵向到全栈闭环</h2>
+<p>在着手改装前，必须明确你的目标是什么。不同的自动驾驶功能对线控的要天差地别。</p>
+<h3 id="611-level-1-longitudinal-only">6.1.1 Level 1: 仅纵向控制 (Longitudinal Only)</h3>
+<ul>
+<li><strong>目标功能</strong>：自适应巡航 (ACC)、自动紧急制动 (AEB)、交通拥堵辅助 (TJA) 的纵向部分。</li>
+<li><strong>改装内容</strong>：控制电子油门（加速）和制动系统。</li>
+<li><strong>难度</strong>：中等。油门通常是模拟信号，制动是难点。</li>
+<li><strong>局限</strong>：无法自动转弯，驾驶员必须时刻握住方向盘。</li>
+</ul>
+<h3 id="612-level-2-lateral-torque-overlay">6.1.2 Level 2: 横向扭矩叠加 (Lateral Torque Overlay)</h3>
+<ul>
+<li><strong>目标功能</strong>：车道保持 (LKA)、高速公路领航 (NOA)。</li>
+<li><strong>改装内容</strong>：利用原车 EPS (电子助力转向) 的 LKA 接口注入扭矩指令。</li>
+<li><strong>原理</strong>：欺骗 EPS，假装有一个“车道偏离”信号，请求 EPS 修正方向。</li>
+<li><strong>局限</strong>：<strong>受限严重</strong>。原车 LKA 为了安全，通常限制最大附加扭矩（如 3-5 Nm）。这意味着你的车<strong>无法通过急弯</strong>，且一旦驾驶员轻微反抗，系统就会退出。</li>
+</ul>
+<h3 id="613-level-3-full-stack-closed-loop">6.1.3 Level 3+: 全栈闭环 (Full Stack Closed-Loop)</h3>
+<ul>
+<li><strong>目标功能</strong>：Robotaxi、城区自动驾驶、自动泊车。</li>
+<li><strong>改装内容</strong>：完全接管 EPS 控制权（Angle Control）或加装独立转向电机；完全接管动力与制动。</li>
+<li><strong>特征</strong>：方向盘转角控制精度 &lt; 0.5度，具备全速度段（0-120kph）控制能力，具备静止原地转向能力。</li>
+<li><strong>难度</strong>：极高。通常需要破解原车固件或使用专门的线控底盘（如 Dataspeed, Schaeffler 方案）。</li>
+</ul>
+<hr />
+<h2 id="62">6.2 接入架构与“中间人”攻击</h2>
+<p>要控制车辆，本质上就是要在车辆内部网络（CAN Bus）中建立“中间人”（Man-in-the-Middle, MitM）节点。</p>
+<h3 id="621-gateway-mode">6.2.1 架构图解：网关模式 (Gateway Mode)</h3>
+<p>这是最专业、干扰最小的改装方式。我们需要一个自制的 <strong>DBW ECU</strong>（线控网关），串联在原车设备（如 EPS）和整车网络之间。</p>
+<div class="codehilite"><pre><span></span><code><span class="w">      </span><span class="p">[</span><span class="w"> </span><span class="err">原车整车网络</span><span class="w"> </span><span class="p">(</span><span class="n">Vehicle</span><span class="w"> </span><span class="n">CAN</span><span class="p">)</span><span class="w"> </span><span class="p">]</span>
+<span class="w">                 </span><span class="o">|</span>
+<span class="w">                 </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">CAN_H</span><span class="p">,</span><span class="w"> </span><span class="n">CAN_L</span><span class="p">)</span>
+<span class="w">                 </span><span class="n">v</span>
+<span class="w">      </span><span class="o">+-----------------------------+</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="n">DIY</span><span class="w"> </span><span class="n">DBW</span><span class="w"> </span><span class="n">ECU</span><span class="w"> </span><span class="p">(</span><span class="n">Gateway</span><span class="p">)</span><span class="w">      </span><span class="o">|</span>
+
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="n">DIY</span><span class="w"> </span><span class="n">DBW</span><span class="w"> </span><span class="n">ECU</span><span class="w"> </span><span class="p">(</span><span class="n">Gateway</span><span class="p">)</span><span class="w">      </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">                             </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="o">+----------+</span><span class="w">   </span><span class="o">+--------+</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="o">&lt;---</span><span class="w"> </span><span class="n">USB</span><span class="o">/</span><span class="n">Ethernet</span><span class="w"> </span><span class="o">---&gt;</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="n">Orin</span><span class="w"> </span><span class="err">域控</span><span class="w"> </span><span class="p">]</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">Transceiver</span><span class="w"> </span><span class="mi">1</span><span class="o">|</span><span class="w">   </span><span class="o">|</span><span class="w"> </span><span class="n">MCU</span><span class="w">    </span><span class="o">|</span><span class="w">  </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="o">+----------+</span><span class="w">   </span><span class="o">+--------+</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="o">&lt;---</span><span class="w"> </span><span class="err">硬件急停按钮</span>
+<span class="w">      </span><span class="o">|</span><span class="w">       </span><span class="o">^</span><span class="w">              </span><span class="o">^</span><span class="w">      </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">       </span><span class="o">|</span><span class="w"> </span><span class="err">阻断</span><span class="o">/</span><span class="err">修改</span><span class="w">     </span><span class="o">|</span><span class="w">      </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">       </span><span class="n">v</span><span class="w">              </span><span class="n">v</span><span class="w">      </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="o">+----------+</span><span class="w">               </span><span class="o">|</span>
+<span class="w">      </span><span class="o">|</span><span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="n">Transceiver</span><span class="w"> </span><span class="mi">2</span><span class="o">|</span><span class="w">               </span><span class="o">|</span>
+
+<span class="w">      </span><span class="o">+-----------------------------+</span>
+<span class="w">                 </span><span class="o">|</span>
+<span class="w">                 </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">CAN_H</span><span class="p">,</span><span class="w"> </span><span class="n">CAN_L</span><span class="p">)</span>
+<span class="w">                 </span><span class="n">v</span>
+<span class="w">        </span><span class="p">[</span><span class="w"> </span><span class="err">原车执行器</span><span class="w"> </span><span class="p">(</span><span class="n">EPS</span><span class="o">/</span><span class="n">ESP</span><span class="o">/</span><span class="n">EMS</span><span class="p">)</span><span class="w"> </span><span class="p">]</span>
+</code></pre></div>
+
+<ul>
+<li><strong>透传模式 (Passthrough)</strong>：DBW ECU 未激活时，Transceiver 1 和 2 之间的数据直接复制，原车无感。</li>
+<li><strong>接管模式 (Intercept)</strong>：DBW ECU 阻断原车发来的指令（如果有），将 Orin 发来的控制指令注入给执行器。同时将执行器的反馈状态透传回整车网络，以免仪表盘报错。</li>
+</ul>
+<h3 id="622">6.2.2 物理层接入点</h3>
+<ul>
+<li><strong>OBD-II 接口</strong>通常只能读数据，不能写控制指令（有安全网关隔离）。<strong>不推荐</strong>用于控制。</li>
+<li><strong>底盘 CAN (Chassis CAN)</strong>：通常位于方向盘下方饰板内、副驾驶手套箱后或 A 柱下方。这是控制 EPS 和 ESP 的主战场。</li>
+<li><strong>动力 CAN (Powertrain CAN)</strong>：连接发动机 ECU (EMS) 和变速箱 (TCU)。通常位于引擎盖下的保险盒附近。</li>
+</ul>
+<blockquote>
+<p><strong>🔧 Rule of Thumb</strong>：
+寻找接入点时，找两根绞在一起的线（双绞线）。</p>
+<ul>
+<li>CAN High: 通常是纯色或浅色（如黄、白）。电压约 2.5V-3.5V。</li>
+<li>CAN Low: 通常带条纹或深色（如绿、黑）。电压约 1.5V-2.5V。</li>
+<li>万用表测电阻：断电状态下，CAN H 和 CAN L 之间的电阻应为 <strong>60Ω</strong> 左右（如果在终端电阻附近）。</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="63">6.3 纵向控制详解：制动是核心</h2>
+<p>让车跑起来容易，让车停下来难。</p>
+<h3 id="631-throttle">6.3.1 加速控制 (Throttle)</h3>
+<ol>
+<li><strong>模拟电压法 (最常用)</strong>：<ul>
+<li>电子油门踏板通常输出两路互补或比例压信号（APS1, APS2）。</li>
+<li><strong>安全机制</strong>：ECU 只要检测到 <code>|APS1 - APS2| &gt; 阈值</code> 就会切断动力。</li>
+<li><strong>改装</strong>：使用 DAC（数模转换）模块并联接入。必须同步输出两路信号以骗过 ECU。</li>
+</ul>
+</li>
+<li><strong>CAN 协议法</strong>：<ul>
+<li>模拟 VCU (整车控制器) 向 EMS (发动机管理系统) 发送扭矩请求。需要破解厂家私有协议。</li>
+</ul>
+</li>
+</ol>
+<h3 id="632-brake-">6.3.2 制动控制 (Brake) - 三条路线</h3>
+<p>| 方案 | 原理 | 优点 | 缺点 | 适用场景 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">方案</th>
+<th style="text-align: left;">原理</th>
+<th style="text-align: left;">优点</th>
+<th style="text-align: left;">缺点</th>
+<th style="text-align: left;">适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>A. 线控液压 (iBooster/EHB)</strong></td>
+<td style="text-align: left;">通过 CAN 请求 iBooster 建压</td>
+<td style="text-align: left;">响应快(150ms)，原厂级体验，静音</td>
+<td style="text-align: left;">需原车配备或更换总成，成本高，配管困难</td>
+<td style="text-align: left;">现代电动车/改装高手</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>B. ESP 增压 (VDC/ESC)</strong></td>
+<td style="text-align: left;">欺骗 ESP 系统执行主动增压</td>
+<td style="text-align: left;">无需改机械，纯 CAN 协议破解</td>
+<td style="text-align: left;">噪音巨大(泵响)，低速顿挫严重，长期使用易损坏 ESP 泵</td>
+<td style="text-align: left;">仅做高速 AEB 研究</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>C. 踏板机器人 (Pedal Robot)</strong></td>
+<td style="text-align: left;">线性电机/推杆直接拉踏板</td>
+<td style="text-align: left;">通用性最强，不碰原车液压和协议</td>
+<td style="text-align: left;">响应慢(&gt;300ms)，安装笨重，需设计机械支架</td>
+<td style="text-align: left;">老旧燃油车，低速小车</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>💡 推荐路线</strong>：对于 DIY，如果原车不支持 iBooster，<strong>方案 C（拉线/推杆电机）</strong> 是最安全、最可控的。虽然它“丑”，但物理上直观可见，出了问题一眼就能看出来。</p>
+</blockquote>
+<h3 id="633">6.3.3 档位控制</h3>
+<ul>
+<li><strong>自动挡/电子挡</strong>：通常可以通过 CAN 模拟换挡指令。</li>
+<li><strong>机械挡</strong>：需要加装推杆电机推动换挡手柄。</li>
+<li><strong>注意事项</strong>：换挡必须在<strong>车辆静止 + 踩下刹车</strong>时进行。线控逻辑必须包含这个互锁保护（Interlock）。</li>
+</ul>
+<hr />
+<h2 id="64-eps">6.4 横向控制详解：与 EPS 搏斗</h2>
+<h3 id="641">6.4.1 两种控制模式</h3>
+<ol>
+<li><strong>扭矩模式 (Torque Mode)</strong>：<ul>
+<li>输入：目标扭矩 (Nm)。</li>
+<li>控制律：Orin 输出目标转角 -&gt; PID -&gt; 目标扭矩。</li>
+<li><strong>难点</strong>：低速时方向盘回正力矩小，摩擦力大，PID 极难调。容易产生“画龙”（S形震荡）。</li>
+</ul>
+</li>
+<li><strong>转角模式 (Angle Mode)</strong>：<ul>
+<li>输入：目标转角 (Degree) + 最大角速度 (Deg/s)。</li>
+<li>特点：EPS 内部完成闭环。DIY 最佳选择，但需要原车支持或刷固件。</li>
+</ul>
+</li>
+</ol>
+<h3 id="642-zero-calibration">6.4.2 零位标定 (Zero Calibration)</h3>
+<p>方向盘摆正不代表传感器读数是 0.0 度。</p>
+<ul>
+<li><strong>物理零位</strong>：车轮直行时的位置。</li>
+<li><strong>逻辑零位</strong>：SAS (Steering Angle Sensor) 输出 0 的位置。</li>
+<li><strong>做法</strong>：找一条平直道路，低速直行，记录 SAS 的平均读数作为 Offset，在软件中补偿。</li>
+</ul>
+<hr />
+<h2 id="65">6.5 安全链路与状态机管理</h2>
+<p>线控软件的核心不是控制算法，而是<strong>状态机 (State Machine)</strong>。</p>
+<h3 id="651">6.5.1 状态机定义</h3>
+<p>DBW ECU 至少应包含以下状态：</p>
+<ol>
+<li><strong>PASSTHROUGH (默认)</strong>：不输出任何控制，透传原车信号。</li>
+<li><strong>STANDBY (就绪)</strong>：已收到 Orin 心跳，无故障，等待激活指令。</li>
+<li><strong>ENABLED (激活)</strong>：正在执行线控指令。</li>
+<li><strong>OVERRIDE (接管)</strong>：检测到驾驶员干预，暂时释放控制权，但保持心跳。</li>
+<li><strong>FAULT (故障)</strong>：检测到传感器掉线/急停按下，锁定输出或缓慢停车。</li>
+</ol>
+<h3 id="652-override">6.5.2 驾驶员接管 (Override) 逻辑</h3>
+<p>这是 L2/L3 系统的核心体验。</p>
+<ul>
+<li><strong>方向盘接管</strong>：监测 EPS 扭矩传感器。如果 <code>|Driver_Torque| &gt; 3Nm</code> 持续 200ms -&gt; 切回 STANDBY。</li>
+<li><strong>刹车接管</strong>：只要制动灯亮起或压力传感器 &gt; 阈值 -&gt; 切回 PASSTHROUGH（让驾驶员拥有完全的物理刹车权）。</li>
+<li><strong>油门接管</strong>：通常策略是“加油不退出”，即系统暂停加速，允许驾驶员超车；松油后系统是否恢复取决于产品定义（DIY 建议踩油门也退出，简单安全）。</li>
+</ul>
+<h3 id="653-watchdog-heartbeat">6.5.3 看门狗与心跳 (Watchdog &amp; Heartbeat)</h3>
+<ul>
+<li>Orin 必须每 10-20ms 发送一帧 <code>DBW_CMD</code> 报文。</li>
+<li>该报文应包含 <code>Rolling_Counter</code> (0, 1, 2...15循环)。</li>
+<li>DBW ECU 检查：<ol>
+<li>如果 100ms 没收到报文 -&gt; <strong>超时急停</strong>。</li>
+<li>如果 Counter 卡死不变 -&gt; <strong>死锁急停</strong>。</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="66">6.6 诊断与故障排查</h2>
+<h3 id="661">6.6.1 常用工具</h3>
+<ul>
+<li><strong>硬件</strong>：PEAK PCAN-USB (行业标准), Kvaser, 或廉价的 CANable (基于 STM32, 适合入门)。</li>
+<li><strong>软件</strong>：<ul>
+<li><em>BusMaster / PCAN-View</em>：查看原始数据。</li>
+<li><em>SavvyCAN</em>：逆向分析神器，图形化显示信号变化。</li>
+<li><em>Wireshark</em>：配合 SocketCAN 在 Linux 下抓包。</li>
+</ul>
+</li>
+</ul>
+<h3 id="662-dbc-hacking">6.6.2 逆向工程 (DBC Hacking) 简易指南</h3>
+<p>如果你拿不到原车的 DBC 文件（通信协议库），需要自己破解：</p>
+<ol>
+<li><strong>找 ID</strong>：连上 CAN，转动方向盘。观察哪个 ID 的数据字节在剧烈跳动。</li>
+<li><strong>找信号</strong>：使用 SavvyCAN 的图形绘图。猛踩刹车，看哪条曲线跟你的脚动作同步。</li>
+<li><strong>单位换算</strong>：转动方向盘 90 度，看 Raw Value 变化了多少。推算 Scale (比例因子) 和 Offset (偏移量)。</li>
+</ol>
+<hr />
+<h2 id="67">6.7 本章小结</h2>
+<ol>
+<li><strong>安全分层</strong>：物理急停 &gt; 驾驶员接管 &gt; 软件心跳 &gt; 算法指令。</li>
+<li><strong>改装策略</strong>：能用 CAN 协议解决的尽量不动机械；必须动机械时（如拉线刹车），必须保证机械连接的可靠性和故障导向安全（Failsafe）。</li>
+<li><strong>制动是难点</strong>：DIY 推荐使用 <strong>拉线电机/推杆</strong> 方案，虽然原始，但对原车液压系统侵入最小，风险可控。</li>
+<li><strong>状态管理</strong>：DBW ECU 的核心任务是管理“谁在开车”（人 vs 电脑）的权限切换，必须做到丝般顺滑且人权优先。</li>
+</ol>
+<hr />
+<h2 id="68">6.8 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1. 线控心跳设计</strong>
+设计一个 CAN 报文结构用于 Orin 向 DBW ECU 发送心跳和控制指令。需要包含哪些字段？为什么？</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<ul>
+<li><strong>提示</strong>：不仅要发指令，还要发“我很健康”的证明。</li>
+<li>
+<p><strong>答案</strong>：
+    建议包含以下字段（总长 8 Bytes）：</p>
+<ol>
+<li><code>Steer_Angle_Req</code> (16 bit): 目标转角。</li>
+<li><code>Speed_Req</code> / <code>Accel_Req</code> (16 bit): 目标速度或加速度。</li>
+<li><code>Enable_Cmd</code> (1 bit): 激活/去激活开关。</li>
+<li><code>Clear_Fault</code> (1 bit): 清除故障码请求。</li>
+<li><code>Rolling_Counter</code> (4 bit): 0-15 循环计数，防止重放攻击或数据卡死。</li>
+<li><code>Checksum</code> (8 bit): 校验和（如 CRC8），防止总线噪声导致的数据位翻转。</li>
+</ol>
+</li>
+</ul>
+</details>
+<p><strong>Q2. 刹车优先逻辑</strong>
+在代码中，你发现车辆正在执行自动加速指令（Throttle = 30%），此时驾驶员踩下了刹车。请写出一段伪代码处理这个逻辑。</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<ul>
+<li><strong>提示</strong>：Brake Override System (BOS)。</li>
+<li><strong>答案</strong>：</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span> <span class="nf">control_loop</span><span class="p">():</span>
+    <span class="n">brake_pressed</span> <span class="o">=</span> <span class="n">read_brake_sensor</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">THRESHOLD</span>
+    <span class="n">auto_throttle_cmd</span> <span class="o">=</span> <span class="n">planner</span><span class="o">.</span><span class="n">get_throttle</span><span class="p">()</span>
+
+    <span class="k">if</span> <span class="n">brake_pressed</span><span class="p">:</span>
+        <span class="c1"># 物理层：刹车信号通常会直接切断电子油门电路（硬件保护）</span>
+        <span class="c1"># 软件层：必须立即响应</span>
+        <span class="n">set_throttle_output</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">STATE_OVERRIDE</span> <span class="c1"># 退出自动模式</span>
+        <span class="n">log</span><span class="p">(</span><span class="s2">&quot;Driver Brake Override&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="n">STATE_ENABLED</span><span class="p">:</span>
+            <span class="n">set_throttle_output</span><span class="p">(</span><span class="n">auto_throttle_cmd</span><span class="p">)</span>
+</code></pre></div>
+
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q3. 延迟与 PID 震荡</strong>
+在调试方向盘转角控制时，你发现方向盘总是左右摇摆（Overshoot），无法稳定在目标角度。你尝试减小 P (比例) 增益，摇摆变小了但响应变得极慢。可能的原因是什么？如何从“时间”的角度解决？</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<ul>
+<li><strong>提示</strong>：纯滞后 (Pure Delay) 是控制系统的天敌。</li>
+<li><strong>答案</strong>：<ul>
+<li><strong>原因</strong>：从 CAN 指令发出到电机实际动作存在较大延迟（例如 &gt;100ms）。在大延迟系统中，大的 P 增益会导致系统不稳定。</li>
+<li><strong>解决</strong>：<ol>
+<li><strong>前馈控制 (Feedforward)</strong>：不要只靠 PID 修正误差。根据目标转角速度，直接给出一个预估的扭矩/电压，PID 只负责修补剩下的微小误差。</li>
+<li><strong>史密斯预估器 (Smith Predictor)</strong>：一种高级控制算法，门用于补偿纯滞后系统。</li>
+<li><strong>增加 D (微分) 项</strong>：适度增加 D 可以增加阻尼，抑制震荡，但要注意信号噪声。</li>
+</ol>
+</li>
+</ul>
+</li>
+</ul>
+</details>
+<p><strong>Q4. 坡道起步 (Hill Start)</strong>
+你的自动驾驶小车在坡道上停车了。当绿灯亮起，Orin 发出加速指令。如果直接松开刹车并加油，车会先溜坡。请设计一个起步策略。</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<ul>
+<li><strong>提示</strong>：模仿人类坡起，油离配合（这里是油刹配合）。</li>
+<li><strong>答案</strong>：<ol>
+<li><strong>Hold 阶段</strong>：保持刹车压力不放。</li>
+<li><strong>Pre-load 阶段</strong>：开始增加油门/电机扭矩。</li>
+<li><strong>监测阶段</strong>：监测轮速传感器或电机电流/扭矩反馈。当驱动扭矩 &gt; 坡度阻力估计值（或检测到车轮有向前转动的趋势）时。</li>
+<li><strong>Release 阶段</strong>：缓慢线性释放刹车，同时继续补油。
+*   <em>注意</em>：这需要精细的纵向控制标定，如果刹车释放太慢会熄火（燃油车）或过热（电机）；太快则溜车。</li>
+</ol>
+</li>
+</ul>
+</details>
+<hr />
+<h2 id="69-gotchas">6.9 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="1-ground-loop">1. 接地回路 (Ground Loop) 烧毁主板</h3>
+<ul>
+<li><strong>现象</strong>：当你把 USB 线插到线控 ECU 上时，电脑瞬间黑屏或冒烟。</li>
+<li><strong>原因</strong>：车辆底盘地（Chassis GND）和你的笔记本/工控机地（通过逆变器连接）存在巨大的电位差。</li>
+<li><strong>对策</strong>：<strong>必须使用带隔离的 CAN 卡</strong> (Isolalted CAN Transceiver)。调试时笔记本尽量用电池供电，或确保所有设备共地良好。</li>
+</ul>
+<h3 id="2-can-bus-load">2. CAN 总线负载过高 (Bus Load)</h3>
+<ul>
+<li><strong>现象</strong>：车辆报一堆故障码，雨刮器乱动，转向灯闪烁。</li>
+<li><strong>原因</strong>：你的 DBW ECU 向总线疯狂发送数据，把总线带宽占满了（Bus Load &gt; 80%），导致原车关键的高优先级报文（如安全气囊、发动机心跳）发不出去。</li>
+<li><strong>对策</strong>：严格控制发包频率。通常控制指令 <strong>50Hz - 100Hz</strong> 足够。不要在该网络上广播无关的日志数据。</li>
+</ul>
+<h3 id="3-backlash">3. 忽略了机械间隙 (Backlash)</h3>
+<ul>
+<li><strong>现象</strong>：在直线行驶时，方向盘在零位附近不断微调，但车轮不动。</li>
+<li><strong>原因</strong>：转向柱或齿轮箱存在机械死区（Deadband）。算法以为没转到位，拼命加力，一旦越过死区又冲过头。</li>
+<li><strong>对策</strong>：在控制算法中加入 <strong>Deadband Compensation</strong>。在死区范围内不要积分误差，或者跳过死区直接施加最小动作扭矩。</li>
+</ul>
+<h3 id="4">4. 也是最危险的：未测试故障恢复</h3>
+<ul>
+<li><strong>现象</strong>：拔掉 USB 线，车子保持最后的速度一直往前冲，直到撞墙。</li>
+<li><strong>原因</strong>：只写了“如何控制”，没写“如何失控”。</li>
+<li><strong>对策</strong>：<strong>Failsafe 测试是第一课</strong>。在台架上测试：拔掉 CAN 线、断掉 ECU 供电、让程序 Crash。观察车轮是否立即停止转动、方向盘是否释放力矩。如果不满足，禁止下地。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter5.html" class="nav-link prev">← Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a><a href="chapter7.html" class="nav-link next">Chapter 7：Orin GPU / 域控制器硬件搭建 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

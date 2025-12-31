@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 4：传感器安装布置、线束与车载网络</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class="active"><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-4">Chapter 4：传感器安装布置、线束与车载网络</h1>
+<blockquote>
+<p><strong>本章摘要</strong></p>
+<p>在自动驾驶开发中，软件可以迭代，但硬件安装往往是“一锤子买卖”。一旦车身打孔错误、线束铺设导致异响或信号干扰，返工成本极高。
+本章将从“作坊级 DIY”进阶到“原型车工程级”，详细讲解如何将 7V 系统可靠地集成到车辆上。我们将讨论刚性连接、热管理、EMC 防护、以及如何构建一个支持几十安培电流且不烧车的供电网络。</p>
+<p><strong>学习目标</strong>：</p>
+<ol>
+<li><strong>布置策略</strong>：掌握 7V 方案的黄金点位，理解 Baseline（基线）与 Blind Zone（盲区）的数学关系。</li>
+<li><strong>结构工程</strong>：学会设计防抖动、防眩光、散热良好的相机支架。</li>
+<li><strong>线束工艺</strong>：掌握压接、屏蔽、双绞、阻抗匹配与应力释放标准。</li>
+<li><strong>电源架构</strong>：构建带有时序控制、隔离保护与稳压能力的供电系统。</li>
+</ol>
+</blockquote>
+<hr />
+<h2 id="41">4.1 传感器布置通识：视场、重叠与物理约束</h2>
+<p>在动螺丝刀之前，必须进行 CAD 模拟或实车“假贴”验证。</p>
+<h3 id="1-7v-the-reference-layout">1. 7V 构型的标准定义 (The Reference Layout)</h3>
+<p>为了实现 L2+ 级功能，推荐以下经典布局：</p>
+<ul>
+<li><strong>Front (前视区)</strong><ul>
+<li><strong>Camera 0: Front-Main (广角)</strong>：FOV H~120°。负责切入切出车辆检测、近距离行人、交通灯停止线。</li>
+<li><strong>Camera 1: Front-Tele (长焦)</strong>：FOV H~30°。负责 150m+ 处的障碍物检测、远距离红绿灯识别。</li>
+<li><em>安装位置</em>：内后视镜背部，挡风玻璃顶端中心。</li>
+</ul>
+</li>
+<li><strong>Side (侧视区)</strong><ul>
+<li><strong>Camera 2/3: Side-Rear (翼子板/侧后视)</strong>：安装于前翼子板或后视镜下方，朝向<strong>后方</strong>。FOV H~100°。负责高速变道时的盲区监测（LCA）。</li>
+<li><strong>Camera 4/5: Surround-Side (视侧向)</strong>：安装于后视镜下方，垂直向下倾斜。FOV H~190°（鱼眼）。负责近场感知与车道线。</li>
+</ul>
+</li>
+<li><strong>Rear (后视区)</strong><ul>
+<li><strong>Camera 6: Rear-Main (后视)</strong>：安装于车尾顶端或牌照灯处。FOV H~60°-120°。负责后方来车。</li>
+<li><em>注：标准环视方案中，前/后鱼眼通常复用 Front-Main 或独立安装，本教程假设 Front 独立，另有 Front-Fisheye 与 Rear-Fisheye 组成 4 路环视。此处为简化 7V 逻辑，通常指 2前+4周+1后，环视功能由周视相机兼任或复用。</em></li>
+</ul>
+</li>
+</ul>
+<h3 id="2-ascii">2. ASCII 覆盖示意图与盲区分析</h3>
+<div class="codehilite"><pre><span></span><code>      (Tele: 远距聚焦)
+           /   \
+          /     \
+(Wide:    /       \
+ 切入检测) /_________\
+         /     |     \
+       /       |       \
+(SideL)      [车头]      (SideR)
+ /   /|                 |\   \
+&lt;___/ |     (车身)      | \___&gt;  &lt;-- 侧后视覆盖高速盲区
+
+&lt;___/ |     (车身)      | \___&gt;  &lt;-- 侧后视覆盖高速盲区
+    | |                 | |
+    | |                 | |
+
+(FishL)     [车尾]      (FishR)  &lt;-- 鱼眼覆盖近场
+     \|                 |/
+      \      /   \      /
+       \   / 后视  \   /
+        \/___________\/
+</code></pre></div>
+
+<h3 id="3-rule-of-thumb">3. 三大黄金法则 (Rule of Thumb)</h3>
+<ol>
+<li><strong>刚性连接定律 (Stiffness Rule)</strong>：<ul>
+<li>相机必须与车身<strong>金属骨架</strong>连接。</li>
+<li><strong>错误示范</strong>：把相机粘在塑料保险杠皮上。高速风压会使保险杠发生微米级形变和高频颤动，导致图像产生“果冻效应”（Rolling Shutter Wobble），使 V-SLAM 算法直接发散。</li>
+<li><strong>正确做法</strong>：如果必须装在保险杠处，需制作金属支架穿过塑料皮，锚定在防撞梁上。</li>
+</ul>
+</li>
+<li><strong>雨刮器定律 (Wiper Rule)</strong>：<ul>
+<li>前视相机的镜头光轴，必须落在<strong>雨刮器清洁区域内</strong>。</li>
+<li>如果没有雨刮覆盖，需加装高压气体喷嘴（DIY 难度大）或疏水涂层（Rain-X，需定期补涂）。</li>
+</ul>
+</li>
+<li><strong>自车遮挡定律 (Self-Occlusion Rule)</strong>：<ul>
+<li>环视/侧视相机画面边缘<strong>必须</strong>包含 2%-5% 的车身可见部分。</li>
+<li><em>作用</em>：这部分车身是“外参标定”的天然锚点，也是在线自标定（Online Calibration）判断相机是否发生位移的唯一参考。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="42">4.2 前视双目模组：安装与光路设计</h2>
+<p>前视是感知的核心，安装环境也是最复杂的（光折射、高温）。</p>
+<h3 id="1">1. 挡风玻璃的陷阱</h3>
+<ul>
+<li><strong>曲率畸变</strong>：挡风玻璃是双曲面。越靠近边缘，曲率变化越大，类似一个不规则透镜。<ul>
+<li><em>对策</em>：相机尽量安装在玻璃<strong>中轴线</strong>上，且尽量靠近顶部黑边（Frit），此处玻璃最平整。</li>
+</ul>
+</li>
+<li><strong>焦平面倾斜 (Scheimpflug Principle)</strong>：如果镜头光轴不垂直于玻璃表面，会引入非均匀像差。虽然不可避免，但应尽量减小夹角。</li>
+</ul>
+<h3 id="2-shroudgasket">2. 遮光罩 (Shroud/Gasket) 的制作</h3>
+<p><strong>这是 DIY 最容易忽略的细节。</strong> 如果没有遮光罩，夜间车内仪表盘的光、乘客的手机光会反射到玻璃上，形成“幽灵图像”。</p>
+<ul>
+<li><strong>材料</strong>：3D 打印（ABS/ASA材质，耐高温），黑色。</li>
+<li><strong>内衬</strong>：内部必须贴<strong>植绒纸</strong>或<strong>消光布</strong>。普通的黑色塑料反光率依然很高。</li>
+<li><strong>贴合</strong>：遮光罩前端需使用柔软的闭孔泡棉（EVA Foam）紧贴玻璃，阻断光路。</li>
+</ul>
+<h3 id="3">3. 热管理</h3>
+<p>夏天暴晒时，挡风玻璃内侧温度可达 <strong>80°C+</strong>。</p>
+<ul>
+<li><strong>选型</strong>：消费级相机（工作温度上限 40-50°C）必死无疑。必须选用工业级（-20~70°C）或车规级（-40~85°C/105°C）。</li>
+<li><strong>散热</strong>：前视模组应有金属背板，如果不方便加风扇，可以将背板通过导热垫（Thermal Pad）贴在车顶的金属横梁上，利用车身散热。</li>
+</ul>
+<hr />
+<h2 id="43">4.3 侧视与环视：破坏性改装的艺术</h2>
+<h3 id="1-side-rear">1. 侧后视 (Side-Rear)</h3>
+<ul>
+<li><strong>方案 A（无损）：后视镜下挂</strong>。使用 3D 打印外壳包裹在原车后视镜下方。<ul>
+<li><em>缺点</em>：需要穿过车门铰链走线，难度极高。</li>
+</ul>
+</li>
+<li><strong>方案 B（微创）：翼子板粘贴</strong>。模仿 Tesla/蔚来，在翼子板侧转向灯位置安装。<ul>
+<li><em>固定</em>：使用 <strong>3M VHB 5952</strong> 强力双面胶（车规级）。粘贴前需用异丙醇彻底清洁车漆。</li>
+<li><em>走线</em>：线缆穿过翼子板缝隙进入发动机舱，再穿过防火墙胶塞进入车内。</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-fisheye">2. 环视鱼眼 (Fisheye)</h3>
+<ul>
+<li><strong>左右</strong>：通常与侧后视集成在同一位置，或独立安装于后视镜底部（需打孔）。</li>
+<li><strong>前后</strong>：<ul>
+<li><em>前</em>：车牌下方或进气格栅网格间。注意不要遮挡原车的毫米波雷达或进气道。</li>
+<li><em>后</em>：牌照灯旁。需制作一个带倾角的楔形垫片，保证既能看到后保险杠边缘（约 10cm），又能看到水平线以上。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="44">4.4 线束工程：稳定性之源</h2>
+<p><strong>Rule of Thumb</strong>: 80% 的自动驾驶硬件故障来源于线束接触不良。</p>
+<h3 id="1_1">1. 线材选型标准</h3>
+<ul>
+<li><strong>低压电源线</strong>：必须使用 <strong>AVSS</strong> (日标) 或 <strong>FLRY-B</strong> (德标) 薄壁车用导线。耐温 105°C，绝缘层耐油耐磨。严禁使用家用 RVV 线。</li>
+<li><strong>视频信号线 (GMSL/FPD-Link)</strong>：<ul>
+<li>必须使用 <strong>屏蔽同轴电缆 (Coax)</strong> 或 <strong>屏蔽双绞线 (STP)</strong>。</li>
+<li>特性阻抗必须匹配（通常为 <strong>50Ω</strong>）。</li>
+<li>线束总长建议控制在 10m 以内（GMSL2 在同轴下极限约 15m）。</li>
+</ul>
+</li>
+<li><strong>以太网线</strong>：使用 <strong>CAT6</strong> 以上的屏蔽线 (SF/UTP)，最好选用 T1 (车载双绞线) 专用线材。</li>
+</ul>
+<h3 id="2-connectors">2. 接插件 (Connectors)</h3>
+<ul>
+<li><strong>视频</strong>：<ul>
+<li><strong>FAKRA</strong>：行业标准。利用颜色编码（Code A/B/C...Z）防呆。DIY 推荐统一买 <strong>Code Z (水蓝色)</strong>，它是“万能钥匙”，不分颜色都能插。</li>
+<li><strong>Mini-FAKRA (HFM)</strong>：如果不差钱，用这个，体积小，支持 4 合 1。</li>
+</ul>
+</li>
+<li><strong>电源/CAN</strong>：<ul>
+<li><strong>Deutsch DT / DTM 系列</strong>：TE Connectivity 出品。防水等级 IP68，抗震。这是 DIY 界的“神级接口”。</li>
+<li><strong>工具</strong>：必须使用专用的 <strong>四点式压接钳</strong>。用尖嘴钳捏扁的端子在震动环境下 100% 会松脱。</li>
+</ul>
+</li>
+</ul>
+<h3 id="3-routing">3. 走线与防护 (Routing)</h3>
+<ul>
+<li><strong>避让原则</strong>：绝对禁止将信号线与高压线如电机相线、逆变器线）平行捆绑，间距至少 20cm。</li>
+<li><strong>过孔防护</strong>：线束穿过金属孔洞时，必须加装 <strong>橡胶护线圈 (Grommet)</strong>，防止金属边缘割破绝缘层导致短路起火。</li>
+<li><strong>滴水弯 (Drip Loop)</strong>：在连接外部传感器前，线束应先向下弯曲再向上连接接口，利用重力让水珠滴落，而不是顺着线缆流进接口内部。</li>
+</ul>
+<hr />
+<h2 id="45">4.5 供电架构：不亏电，不浪涌</h2>
+<p>Orin 平台满载功耗 ~60W，加上传感器总功耗可达 100W+。</p>
+<h3 id="1_2">1. 取电方案</h3>
+<ul>
+<li><strong>禁忌</strong>：不要从点烟器取主电源（通常限制 10A，且线路细、压降大）。不要破线并联在原车大灯或雨刮线上。</li>
+<li><strong>正确做法</strong>：直接从 <strong>12V 小电瓶正极</strong>取电。<ul>
+<li>正极桩头 -&gt; <strong>主保险丝 (ANL/MIDI Fuse)</strong> -&gt; 4 AWG 粗线穿过防火墙 -&gt; 后备箱电源分配模块。</li>
+</ul>
+</li>
+</ul>
+<h3 id="2-pdu">2. 电源管理模块 (PDU) 设计</h3>
+<p>你需要一个自制的“配电箱”，包含以下逻辑：</p>
+<ol>
+<li><strong>ACC 唤醒</strong>：利用烟器信号驱动一个 <strong>固态继电器 (SSR)</strong> 或大功率机械继电器，控制主回路通断。</li>
+<li><strong>稳压 (DC-DC)</strong>：车辆启动瞬间（Crank），电压会跌落至 6V-8V。Orin 可能会因欠压保护（UVLO）而重启。<ul>
+<li><em>方案</em>：串联一个 <strong>Buck-Boost (升降压)</strong> DC-DC 变换器，输出稳定的 12V/24V。</li>
+</ul>
+</li>
+<li><strong>延时断电 (Time-Delay)</strong>：<ul>
+<li>智驾系统是 Linux 电脑，严禁直接断电。</li>
+<li><em>逻辑</em>：ACC 关闭 -&gt; 触发 GPIO 通知 Orin -&gt; Orin 执行 <code>sudo shutdown</code> -&gt; 延时模块等待 60s -&gt; 彻底切断物理电源。</li>
+</ul>
+</li>
+</ol>
+<h3 id="3-aux-battery">3. 辅助电池 (Aux Battery)</h3>
+<p>为了保护原车铅酸电瓶，建议在后备箱加装一块 <strong>LiFePO4 (磷酸铁锂)</strong> 小电池（20Ah 左右），通过 <strong>隔离器 (Isolator)</strong> 连接主电瓶。Orin 吃辅助电池的电，辅助电池在发动机启动后由发电机充电。</p>
+<hr />
+<h2 id="46">4.6 车载网络与时钟同步</h2>
+<h3 id="1_3">1. 以太网交换机</h3>
+<ul>
+<li><strong>抗震</strong>：普通家用交换机的 RJ45 簧片在车身震动下会秒级断连。</li>
+<li><strong>加固</strong>：使用工业级交换机（DIN 导轨式），或对插入后的 RJ45 接头打热熔胶固定。更高级的方案是改用 <strong>M12 X-coded</strong> 航空插头。</li>
+</ul>
+<h3 id="2-time-sync">2. 时间同步 (Time Sync)</h3>
+<ul>
+<li><strong>PTP (IEEE 1588)</strong>：如果你的传感器方案包含激光雷达，你需要一个支持 PTP 的交换机。</li>
+<li><strong>PPS/NMEA</strong>：Orin 需要接收来自 GNSS/RTK 模块的 PPS（脉冲）和 NMEA 报文来对齐系统时间。</li>
+<li><strong>PPS 电平</strong>：注意电平匹配（3.3V vs 5V/12V），错误连接会烧毁 Orin 的 GPIO。</li>
+</ul>
+<hr />
+<h2 id="47-emc">4.7 EMC 与接地：玄学防护</h2>
+<ul>
+<li><strong>单点接地 (Star Ground)</strong>：全车改装设备只能有一个接地点（通常在后备箱车身螺栓处）。如果前视相机在车头接地，Orin 在车尾接地，车身电阻会产生地电位差（Ground Offset），导致视频信号出现横纹干扰。</li>
+<li><strong>磁环 (Ferrite Bead)</strong>：在电源线进出 Orin 的地方夹上铁氧体磁环，抑制高频噪声。</li>
+<li><strong>静电防护 (ESD)</strong>：所外露的 USB 调试口、HDMI 口，必须加装 ESD 保护芯片或 TVS 二极管。北方冬季人体静电可达几万伏，摸一下就烧板子。</li>
+</ul>
+<hr />
+<h2 id="_1">本章小结</h2>
+<ul>
+<li><strong>安装</strong>：刚性第一，视场第二。没有刚性的安装，再好的算法也无法消除画面抖动。</li>
+<li><strong>环境</strong>：把光路、热路、水路（防水）都考虑清楚。这是车规级与玩具级的由于区别。</li>
+<li><strong>线束</strong>：使用车规导线、正确压接端子、预留滴水弯和应力释放环。</li>
+<li><strong>电源</strong>：独立的、稳压的、带延时关闭逻辑的供电系统是系统长期稳定运行的保障。</li>
+</ul>
+<hr />
+<h2 id="exercises">练习题 (Exercises)</h2>
+<details>
+<summary><strong>习题 1（基础）：保险丝选型</strong></summary>
+<p><strong>题目</strong>：你的 DIY 系统包含：Orin AGX (最大60W)，7个相机 (总共20W)，一个 LiDAR (15W)，一个 LTE 路由器 (5W)，以及一个 15英寸触摸屏 (15W)。系统工作电压为 12V。请计算总电流，并按照 125% 的安全余量选择合适的主保丝规格（常见规格：5A, 7.5A, 10A, 15A, 20A, 30A）。</p>
+<p><strong>Hint</strong>：$P = U \times I$。保险丝不应在正常峰值负载下熔断。</p>
+<details>
+<summary><strong>参考答案</strong></summary>
+<ol>
+<li>
+<p><strong>总功率计算</strong>：
+    $$P_{\text{total}} = 60 + 20 + 15 + 5 + 15 = 115 \text{ W}$$</p>
+</li>
+<li>
+<p><strong>工作电流计算</strong>：
+$$I_{\text{nominal}} = \frac{P_{\text{total}}}{U} = \frac{115}{12} \approx 9.58 \text{ A}$$</p>
+</li>
+<li>
+<p><strong>安全余量计算</strong>：
+$$I_{\text{fuse}} \ge I_{\text{nominal}} \times 125\% = 9.58 \times 1.25 \approx 11.98 \text{ A}$$</p>
+</li>
+<li>
+<p><strong>选型</strong>：
+    最接近且大于 11.98A 的标准规格是 <strong>15A</strong>。
+    <em>注意：如果考虑 DC-DC 转换效率（假设 90%）和启动浪涌，选 </em><em>20A</em><em> 会更稳妥。</em></p>
+</li>
+</ol>
+</details>
+</details>
+<details>
+<summary><strong>习题 2（基础）：视场覆盖计算</strong></summary>
+<p><strong>题目</strong>：前视广角相机安装高度 $h = 1.3$ 米，垂直视场角 (Vertical FOV) 为 $60^{\circ}$，光轴水平安装（Pitch = 0）。假设地面平坦，计算相机能看到的最近地面距离（盲区距离）。($\tan(30^{\circ}) \approx 0.577$)</p>
+<p><strong>Hint</strong>：画出侧视图，利用直角三角形计算。最近可视点对应的角度是光轴向下偏转一半 FOV 的角度。</p>
+<details>
+<summary><strong>参考答案</strong></summary>
+<ol>
+<li>
+<p><strong>几何关系</strong>：
+    光轴水平，FOV 为 60°，则下边缘视线与地面的夹角为 $90^{\circ} - \frac{60^{\circ}}{2} = 60^{\circ}$（或者视线与垂直线的夹角为 30°）。
+    但在简单的三角模型中，我们看光轴向下 $30^{\circ}$ 的射线。
+    距离 $d = \frac{h}{\tan(\theta_{\text{down}})}$，其中 $\theta_{\text{down}}$ 是下半个 FOV 角度。</p>
+</li>
+<li>
+<p><strong>计算</strong>：
+$$d = \frac{1.3}{\tan(30^{\circ})} = \frac{1.3}{0.577} \approx 2.25 \text{ meters}$$</p>
+</li>
+<li>
+<p><strong>结论</strong>：车头前方 2.25 米内的地面是盲区。这就是为什么需要鱼眼环视相机来覆盖车头近处。</p>
+</li>
+</ol>
+</details>
+</details>
+<details>
+<summary><strong>习题 3（挑战）：线束压降分析</strong></summary>
+<p><strong>题目</strong>：你把 Orin 安装在后备箱，距离车头电瓶 5 米。使用了一根 18 AWG 的电源线（电阻率约 21 mΩ/m）。当 Orin 满载且系统处于峰值功耗（电流 10A）时，如果不加 DC-DC 稳压，这 5 米线上的压降是多少？这是否是个问题（假设电瓶电压为 12.0V，Orin 最低输入电压 11.0V）？<em>注意：电流要走个来回（正极+负极）。</em></p>
+<p><strong>Hint</strong>：$R = \text{Length} \times \text{Resistivity}$。总长度是双程的。</p>
+<details>
+<summary><strong>参考答案</strong></summary>
+<ol>
+<li>
+<p><strong>电阻计算</strong>：
+    线长 $L = 5 \text{m} \times 2 (\text{来回}) = 10 \text{m}$。
+    总电阻 $R = 10 \text{m} \times 0.021 \Omega/\text{m} = 0.21 \Omega$。</p>
+</li>
+<li>
+<p><strong>压降计算</strong>：
+$$V_{\text{drop}} = I \times R = 10 \text{A} \times 0.21 \Omega = 2.1 \text{V}$$</p>
+</li>
+<li>
+<p><strong>终端电压</strong>：
+$$V_{\text{load}} = 12.0\text{V} - 2.1\text{V} = 9.9\text{V}$$</p>
+</li>
+<li>
+<p><strong>结论</strong>：9.9V 远低于 Orin 的最低输入电压 11.0V。Orin 会接断电。
+    <strong>改进</strong>：必须换用更粗的线（如 10 AWG 或 8 AWG）或者在负载端加装 DC-DC 升压模块。</p>
+</li>
+</ol>
+</details>
+</details>
+<details>
+<summary><strong>习题 4（挑战）：故障诊断实战</strong></summary>
+<p><strong>题目</strong>：车辆静止时所有相机画面正常。一旦车速超过 60km/h，右侧后视相机的画面就开始出现间歇性丢帧和横条纹干扰，其他相机正常。请列出 3 个排查方向。</p>
+<p><strong>Hint</strong>：风阻、震动、特定频率干扰。</p>
+<details>
+<summary><strong>参考答案</strong></summary>
+<ol>
+<li><strong>风吹线缆 (Wind Buffeting)</strong>：右侧线束在外部某处没有固定紧，高速气流导致线束拍打车身，造成接触不良或屏蔽层破损。</li>
+<li><strong>接插件微动磨损 (Fretting)</strong>：右侧相机的 FAKRA 接头可能压接不实，特定频率的高速震动（由路噪或风噪引起）导致引脚瞬断。</li>
+<li><strong>空气动力静电</strong>：如果相机外壳没有良好接地，高速干燥气流摩擦可能在相机表面积累静电，通过信号线放电干扰视频信号（较少见，但存在）。</li>
+<li><em>(最可能)</em> <strong>线束共振</strong>：该侧线束的悬空长度恰好与 60km/h 时的车身震动频率产生共振。</li>
+</ol>
+</details>
+</details>
+<hr />
+<h2 id="48-gotchas">4.8 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="1_4">1. 极性反接的惨剧</h3>
+<ul>
+<li><strong>现象</strong>：通电瞬间，闻到一股焦糊味，几千块的板子报废。</li>
+<li><strong>原因</strong>：自信不看图纸，或者红黑线用反了。</li>
+<li><strong>对策</strong>：<ol>
+<li>使用 <strong>防呆接口</strong> (如 XT60, Deutsch DT)，物理上杜绝反插。</li>
+<li>在电路输入端串联一个 <strong>大功率二极管</strong> 或 PMOS 防反接电路。</li>
+<li>通电前，<strong>必须</strong>用万用表蜂鸣档测短路，电压档测极性。</li>
+</ol>
+</li>
+</ul>
+<h3 id="2-ground-loop">2. "地环路" (Ground Loop) 带来的噪声</h3>
+<ul>
+<li><strong>现象</strong>：麦克风有滋滋声，或者视频信号有滚动的横纹。</li>
+<li><strong>原因</strong>：设备 A 接车头地，设备 B 接车尾地，两者之间有电阻。当大电流流过车身时，A 和 B 的地电位不同。</li>
+<li><strong>对策</strong>：有对信号敏感的设备（Orin、相机、麦克风、AMP），其电源负极线全部拉回到同一个汇流排（Busbar），再单点接地到车身。</li>
+</ul>
+<h3 id="3_1">3. 忘记了“冷凝水”</h3>
+<ul>
+<li><strong>现象</strong>：冬天把车从寒冷的室外开进暖库，所有相机镜头瞬间起雾，甚至机箱内部滴水。</li>
+<li><strong>原因</strong>：露点温度。</li>
+<li><strong>对策</strong>：<ol>
+<li>传感器内部必须有干燥剂。</li>
+<li>计算单元机箱应具备透气防水膜（ePTFE Vent），平衡内外气压同时阻挡水汽。</li>
+<li>关键部位使用 <strong>三防漆 (Conformal Coating)</strong> 喷涂 PCB。</li>
+</ol>
+</li>
+</ul>
+<h3 id="4">4. 尼龙扎带的隐患</h3>
+<ul>
+<li><strong>现象</strong>：线束外皮被割破，或者扎带断裂导致线束垂落。</li>
+<li><strong>原因</strong>：普通白色尼龙扎带不耐紫外线（UV），半年就粉化。拉得太紧会勒断电线绝缘层。</li>
+<li><strong>对策</strong>：<ol>
+<li>车外必须用 <strong>黑色抗 UV 扎带</strong>。</li>
+<li>使用 <strong>宽幅扎带</strong> 或在线束外缠绕绒布胶带后再捆扎。</li>
+</ol>
+</li>
+</ul>
+<h3 id="5-usb-30-24g-wifi">5. USB 3.0 对 2.4G WiFi 的干</h3>
+<ul>
+<li><strong>现象</strong>：一插上 USB 3.0 的固态硬盘，车里的 WiFi 热点就断连，无线键盘鼠标失灵。</li>
+<li><strong>原因</strong>：USB 3.0 的扩频时钟噪声恰好覆盖 2.4GHz 频段。</li>
+<li><strong>对策</strong>：<ol>
+<li>给 USB 硬盘和线缆包裹铜箔屏蔽纸。</li>
+<li>尽量使用 5GHz WiFi。</li>
+<li>USB 线尽可能短，并远离天线。</li>
+</ol>
+</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter3.html" class="nav-link prev">← Chapter 3：7V 相机与传感器选型与采购</a><a href="chapter5.html" class="nav-link next">Chapter 5: Sensor Calibration 全流程（内参/外参/时序） →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

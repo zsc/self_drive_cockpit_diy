@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Untitled</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class="active"><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <p>（交流可以用英文，所有文档中文）</p>
+<h2 id="_1">项目目标</h2>
+<p>输出一个 DIY 自动驾驶与智能座舱汽车的中文 markdown教程。 基于 7V，从选购相机，sensor calibration，改装线控，加装 Orin GPU 开始，包括移植 vision+language-&gt;action 模型上车，选择地图供应商，导航软件接入，加装扬声器，麦克风阵列布置，胎噪风噪发动机噪主动降噪，中央大屏 android system, SR, OTA 机制，以及如何进行日志回流（再想一些）等。
+要包含大量的习题和参考答案（答案默认折叠）。</p>
+<p>文件组织是 index.md + chapter1.md + ...
+不写代码。
+提供 rule-of-thumb。</p>
+<h2 id="_2">章节结构要求</h2>
+<p>每个章节应包含：</p>
+<ol>
+<li><strong>开篇段落</strong>：简要介绍本章内容和学习目标</li>
+<li><strong>文字论述</strong>：以文字论述为主，适当配上ASCII 图说明。</li>
+<li><strong>本章小结</strong>：总结关键概念和公式</li>
+<li><strong>练习题</strong>：
+   - 每章包含6-8道练习题
+   - 50%基础题（帮助熟悉材料）
+   - 50%挑战题（包括开放性思考题）
+   - 每题提供提示（Hint）
+   - 答案默认折叠，不包含代码</li>
+<li><strong>常见陷阱与错误</strong> (Gotchas)：每章包含该主题的常见错误和调试技巧</li>
+</ol>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter8.html" class="nav-link prev">← Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></nav>
+        </main>
+    </div>
+</body>
+</html>

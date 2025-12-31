@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class="active"><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-5-sensor-calibration">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</h1>
+<h2 id="1">1. 开篇：为什么标定是感知的“灵魂”</h2>
+<p>在 DIY 自动驾驶项目中，硬件决定了系统的<strong>上限</strong>，而标定决定了系统的<strong>下限</strong>。</p>
+<p>很多开发者在移植了最新的 BEV（Bird's Eye View）模型或 Occupancy Network 后，发现效果一塌糊涂：</p>
+<ul>
+<li><strong>现象 A</strong>：前车明明在正前方，感知结果却显示偏左 0.5 米，导致规控模块疯狂画“蛇形走位”来避让。</li>
+<li><strong>现象 B</strong>：环视拼接图（AVM）的地面车道线断裂，仿佛空间折叠。</li>
+<li><strong>现象 C</strong>：车辆高速行驶时，检测框在目标物体上前后抖动。</li>
+</ul>
+<p>这些<strong>90% 都是标定问题</strong>。</p>
+<p>标定的本质，是建立一套<strong>数学词典</strong>，将传感器“看到”的原始信号（像素电压、雷达点云），翻译成物理世界中统一的公制单位（米、米/秒、弧度）。本章将带你完成从相机内参、多视角落外参到时间同步的完整 7V 标定工程。</p>
+<hr />
+<h2 id="2">2. 坐标系定义：巴别塔的基石</h2>
+<p>在动手之前，必须制定严格的“宪法”——坐标系定义。混乱的坐标系定义是团队协作的噩梦。</p>
+<h3 id="21-7v">2.1 7V 系统中的核心坐标系</h3>
+<p>我们将世界建模为一系列刚体变换链。以下是行业通用的推荐定义（符合 ISO 8855 或 ROS REP-103 标准变体）：</p>
+<ol>
+<li>
+<p><strong>图像坐标系 (Pixel Frame) $[u, v]$</strong></p>
+<ul>
+<li><strong>原点</strong>：图像左上角。</li>
+<li><strong>单位</strong>：像素 (Pixel)。</li>
+<li><strong>方向</strong>：$u$ 向右，$v$ 向下。</li>
+</ul>
+</li>
+<li>
+<p><strong>相机坐标系 (Camera Frame) $[X_c, Y_c, Z_c]$</strong></p>
+<ul>
+<li><strong>定义</strong>：以相机光心（Optical Center）为原点。</li>
+<li><strong>常见标准</strong>：<strong>RDF (Right-Down-Forward)</strong> —— OpenCV 默认标准。<ul>
+<li>$X_c$：指向图像右侧。</li>
+<li>$Y_c$：指向图像下方。</li>
+<li>$Z_c$：指向相机前方（光轴方向）。</li>
+</ul>
+</li>
+<li><em>警告</em>：某些 SLAM/ROS 算法使用 <strong>FLU (Forward-Left-Up)</strong>。务必在驱动层确认是否需要旋转变换。</li>
+</ul>
+</li>
+<li>
+<p><strong>车身坐标系 (Ego/Vehicle Frame) $[X_v, Y_v, Z_v]$</strong></p>
+<ul>
+<li><strong>原点</strong>：<strong>后轴中心</strong>地面投影点（Rear Axle Center）。这是车辆运动学的旋转中心（Ackermann 转向几何）。</li>
+<li><strong>标准</strong>：<strong>FLU (Forward-Left-Up)</strong>。<ul>
+<li>$X_v$：车头朝向（纵向）。</li>
+<li>$Y_v$：左车门方向（横向）。</li>
+<li>$Z_v$：垂直地面向上（天向）。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>世界坐标系 (World/Map Frame) $[X_w, Y_w, Z_w]$</strong></p>
+<ul>
+<li><strong>原点</strong>：地图原点或开机时的车辆初始位置。</li>
+<li><strong>标准</strong>：ENU (East-North-Up) 或 UTM 坐标。</li>
+</ul>
+</li>
+</ol>
+<h3 id="22-t">2.2 变换矩阵 T</h3>
+<p>从坐标系 A 到 B 的变换描述为 $T_{A \to B}$（或 $T_{BA}$），包含旋转 $R$ 和平移 $t$：
+$$
+P_B = R \cdot P_A + t
+$$
+或者使用 $4\times4$ 齐次矩阵：
+$$
+\begin{bmatrix} P_B \\ 1 \end{bmatrix} = \begin{bmatrix} R &amp; t \\ 0 &amp; 1 \end{bmatrix} \begin{bmatrix} P_A \\ 1 \end{bmatrix}
+$$</p>
+<p><strong>Rule of Thumb #1</strong>: 永远不要假设 $T_{A \to B}$ 等于 $T_{B \to A}$。它们互为逆矩阵。在代码和配置文件命名时，必须明确方向（例如 <code>T_camera_to_ego</code>）。</p>
+<hr />
+<h2 id="3-intrinsics">3. 内参标定 (Intrinsics)：修正“视网膜”</h2>
+<p>内参描述相机如何将 3D 光线投射到 2D 平面上。对于 7V 系统，我们需要处理两种截然不同的光学模型。</p>
+<h3 id="31-pinhole">3.1 针孔模型 (Pinhole) —— 前视/后视</h3>
+<p>适用于视场角 (FOV) &lt; 100° 的相机（如前视长焦、前视广角）。</p>
+<ul>
+<li>
+<p><strong>核心参数</strong>：内参矩阵 $K$
+    $$
+K = \begin{bmatrix} f_x &amp; 0 &amp; c_x \\ 0 &amp; f_y &amp; c_y \\ 0 &amp; 0 &amp; 1 \end{bmatrix}
+$$</p>
+<ul>
+<li>$f_x, f_y$：焦距（像素单位）。</li>
+<li>$c_x, c_y$：主点（光轴与图像平面的交点，通常在图像中心附近）。</li>
+<li><strong>畸变模型</strong>：RadTan (Radial-Tangential)，通常使用 $k_1, k_2, k_3$ (径向) 和 $p_1, p_2$ (切向)。</li>
+</ul>
+</li>
+</ul>
+<h3 id="32-fisheye">3.2 鱼眼模型 (Fisheye) —— 四路环视</h3>
+<p>适用于 FOV &gt; 150° 的鱼眼相机。针孔模型在此处会失效（边缘像素会被拉伸到无穷大）。</p>
+<ul>
+<li><strong>模型选择</strong>：<strong>Kannala-Brandt</strong> 或 Scaramuzza 模型。</li>
+<li><strong>特点</strong>：使用多项式来逼近入射角 $\theta$ 和成像半径 $r$ 之间的关系：$r(\theta) = k_1\theta + k_2\theta^3 + k_3\theta^5 + \dots$</li>
+<li><strong>DIY 关键</strong>：OpenCV 的 <code>cv::fisheye</code> 模块就是为此设计的，千万不要用普通的 <code>calibrateCamera</code> 标定鱼眼头。</li>
+</ul>
+<h3 id="33-checklists">3.3 实操步骤与 Checklists</h3>
+<ol>
+<li>
+<p><strong>标定板制作</strong>：</p>
+<ul>
+<li><strong>推荐</strong>：AprilTag (Tag36h11) 阵列或 Checkerboard（棋盘格）。</li>
+<li><strong>材质</strong>：必须是<strong>铝蜂窝板</strong>或<strong>亚克力板</strong>（厚度&gt;5mm）。</li>
+<li><em>禁忌</em>：打印在 A4 纸上贴在瓦楞纸箱上。纸箱的微小弯曲会导致焦距估算错误，进而导致测距非线性偏差。</li>
+</ul>
+</li>
+<li>
+<p><strong>采集技巧</strong>：</p>
+<ul>
+<li><strong>光照</strong>：均匀漫反射光，避免标定板反光。</li>
+<li><strong>覆盖率</strong>：必须覆盖图像的<strong>四个角落</strong>和<strong>中心</strong>。</li>
+<li><strong>角度</strong>：标定板需要相对于相机有不同的倾斜角度（Skew），但不要超过 45 度（避免角点提取失败）。</li>
+<li><strong>数量</strong>：20-30 张不同姿态的图片足矣。</li>
+</ul>
+</li>
+<li>
+<p><strong>验收标准 (Done Criteria)</strong>：</p>
+<ul>
+<li><strong>重投影误差 (Reprojection Error)</strong>：<ul>
+<li>针孔相机：RMS &lt; 0.3 pixels</li>
+<li>鱼眼相机：RMS &lt; 0.8 pixels</li>
+</ul>
+</li>
+<li><strong>主点检查</strong>：$(c_x, c_y)$ 应该非常接近图像分辨率的一半 $(W/2, H/2)$。如果偏差超过 20-30 像素，重标。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="4-extrinsics-3d">4. 外参标定 (Extrinsics)：构建 3D 骨架</h2>
+<p>这是 7V 系统中最困难的部分。我们需要求解每个相机相对于<strong>后轴中心</strong>的 6 自由度（$x, y, z, roll, pitch, yaw$）。</p>
+<h3 id="41-a-the-garage-method">4.1 方案 A：离线靶标标定 (The Garage Method)</h3>
+<p>这是最准确的“真值”获取方式，适合初始建图。</p>
+<p><strong>工具</strong>：大场地、多个 AprilTag 大展板、卷尺、激光测距仪</p>
+<p><strong>步骤</strong>：</p>
+<ol>
+<li>
+<p><strong>坐标系联立 (Joint Calibration)</strong>：
+    由于前视（Front）和后视（Rear）相机没有重叠视野，无法直接匹配特征点。我们需要<strong>中介</strong>。</p>
+<ul>
+<li><strong>方法</strong>：在车辆四周地面铺设一圈 Tag，确保相邻相机的视野里能看到同一组 Tag。</li>
+<li><strong>链路</strong>：<code>Front -&gt; Tag_A -&gt; Left -&gt; Tag_B -&gt; Rear -&gt; Tag_C -&gt; Right -&gt; Tag_D -&gt; Front</code>。
+2.  <strong>PnP 解算</strong>：
+利用 PnP (Perspective-n-Point) 算法，计算相机相对于 Tag 的位置。</li>
+</ul>
+</li>
+<li>
+<p><strong>对齐车身</strong>：
+    这步最容易错。如何确定 Tag 相对于车身轴线的位置？</p>
+<ul>
+<li><em>土办法</em>：用铅垂线找到四个轮毂中心的地面投影点，画出矩形，连接对角线找到中心，拉线确定纵轴。手动测量某个主 Tag 相对于该几何中心的位置。
+4.  <strong>闭环优化 (Bundle Adjustment)</strong>：
+构建一个优化问题，最小化所有相机观测到的 Tag 角点的重投影误差，同时优化所有相机的外参。</li>
+</ul>
+</li>
+</ol>
+<h3 id="42-b-the-road-method">4.2 方案 B在线/自然场景标定 (The Road Method)</h3>
+<p>适合后期维护和微调。</p>
+<ol>
+<li><strong>Pitch &amp; Roll (利用地平面)</strong>：<ul>
+<li>假设车辆在平直路面行驶，路面方程为 $Y_v = 0$（假设 $Y$ 轴垂直向下，视定义而定）。</li>
+<li>利用车道线消失点或光流，可以计算出相机相对于地面的俯仰角 (Pitch) 和 侧倾角 (Roll)。</li>
+</ul>
+</li>
+<li><strong>Yaw (利用车道线平行约束)</strong>：<ul>
+<li>在直道行驶时，左右车道线在 BEV 空间应严格平行。如果 Yaw 有偏差，车道线会呈现“八字”发散或收敛。</li>
+</ul>
+</li>
+<li><strong>Translation (高度)</strong>：<ul>
+<li>通常假设相机高度固定（避震压缩带来的厘米级误差通常被忽略或由模型鲁棒性吸收）。</li>
+</ul>
+</li>
+</ol>
+<p><strong>Rule of Thumb #2</strong>: 前视相机的 <strong>Pitch</strong> 误差最敏感。0.5 度的 Pitch 误差会导致 100 米外的物体高度位置偏差近 1 米（$100 \times \tan(0.5^\circ) \approx 0.87m$）。</p>
+<hr />
+<h2 id="5-temporal-calibration">5. 时间同步 (Temporal Calibration)</h2>
+<p>即使内参外参完美，如果 7 个相机不同步或者相机与车身运动不同步，融合也是灾难。</p>
+<h3 id="51">5.1 为什么要同步？</h3>
+<p>假设车速 $72 \text{km/h} = 20 \text{m/s}$。
+如果前视相机比侧视相机慢了 50ms（0.05s），那么在融合时，侧视相机看到的车已经在 1 米外了，而前视相机还在原地。物体会发生“瞬移”。</p>
+<h3 id="52-hardware-trigger">5.2 硬件同步 (Hardware Trigger)</h3>
+<p><strong>这是 7V 系统的必选项。</strong></p>
+<ul>
+<li><strong>机制</strong>：Orin 的 GMSL 解串器（Deserializer）或外部 FPGA 发送一个 PWM 脉冲（FSYNC）。</li>
+<li><strong>动作</strong>：7 个相机接收到脉冲的上升沿，同时开始曝光。</li>
+<li><strong>验收</strong>：在高速运动物体（如节拍器）前拍摄，7 个画面的运动模糊位置应完全一致。</li>
+</ul>
+<h3 id="53-ptpgptp">5.3 统一时钟源 (PTP/gPTP)</h3>
+<ul>
+<li>所有传感器（LiDAR, Camera, Radar）和计算平台（Orin）必须锁定到同一个时间基准。</li>
+<li><strong>PTP (IEEE 1588)</strong>：通过以太网交换机同步时间，精度可达微秒级。</li>
+<li><strong>PPS + NMEA</strong>：如果你有 GNSS/RTK，利用 PPS 脉冲将系统时间对齐到 UTC 时间。</li>
+</ul>
+<h3 id="54-latency-calibration">5.4 延迟标定 (Latency Calibration)</h3>
+<p>你需要知道“光子打在 CMOS 上”到“内存里读到图像数据”过了多久。</p>
+<ul>
+<li><strong>组成</strong>：曝光时间 + 读出时间 + ISP 处理时间 + 传输时间 (SerDes) + 驱动拷贝时间。</li>
+<li><strong>典型值</strong>：30ms - 100ms。</li>
+<li><strong>补偿</strong>：在预测模块中，根据车速 $v$ 和延迟 $\Delta t$，将目标位置外推 $\Delta p = v \cdot \Delta t$。</li>
+</ul>
+<hr />
+<h2 id="6">6. 本章小结</h2>
+<ol>
+<li><strong>坐标系先行</strong>：在写一行代码前，先画出详细的坐标系图（FLU vs RDF）。</li>
+<li><strong>内参靠板子</strong>：使用高刚性标定板，鱼眼用 Kannala-Brandt 模型，针孔用 RadTan。</li>
+<li><strong>外参靠几何</strong>：利用 PnP 解算相机与 Tag 关系，利用 BA (Bundle Adjustment) 进行多相机闭环优化。</li>
+<li><strong>时间靠硬连</strong>：必须使用硬件触发信号同步 7 个相机，软件同步在高速场景下不可用。</li>
+<li><strong>验证靠投影</strong>：将激光雷达点云或虚拟地面网格投影到图像上，是检验标定质量的唯一真理。</li>
+</ol>
+<hr />
+<h2 id="7-exercises">7. 练习题 (Exercises)</h2>
+<h3 id="fundamentals">基础题 (Fundamentals)</h3>
+<p><strong>Q1: 针孔内参矩阵的物理意义</strong>
+给定内参矩阵 $K = [[1000, 0, 640], [0, 1000, 360], [0, 0, 1]]$，图像分辨率为 $1280 \times 720$。
+(1) 焦距是多少像素？
+(2) 如果相机像元尺寸 (Pixel Pitch) 为 $3 \mu m$，物理焦距是多少毫米？
+(3) 如果将图像分辨率 Resize 到 $640 \times 360$，新的 $K'$ 是多少？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 物理焦距 $f_{mm} = f_{pixel} \times \text{pixel_pitch}$。Resize 等比例缩放 $f$ 和 $c$。
+<br>
+<strong>Answer:</strong>
+(1) 焦距 $f_x = f_y = 1000$ pixels。
+(2) $f_{mm} = 1000 \times 3 \mu m = 3000 \mu m = 3 mm$。
+(3) 长宽各缩放 0.5 倍，矩阵元素对应乘 0.5（除了最后的 1）。
+$K' = [[500, 0, 320], [0, 500, 180], [0, 0, 1]]$。</p>
+</details>
+<p><strong>Q2: 旋转矩阵的正交性</strong>
+在调试外参时，你打印出了相机到车身的旋转矩阵 $R$。如何快速通过数学性质检查这个矩阵是否合法（即它是一个纯旋转矩阵，没有包含缩放或切变）？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 正交矩阵的定义 $R^T R = I$，且行列式 $|R| = 1$。
+<br>
+<strong>Answer:</strong></p>
+<ol>
+<li>检查每一列（或每一行）的模长是否为 1（单位向量）。</li>
+<li>检查列与列（或行与行）的点积是否为 0（相互垂直）。</li>
+<li>计算行列式 $\det(R)$，必须等于 +1（如果是 -1，则包含了镜像/反射）。</li>
+</ol>
+</details>
+<p><strong>Q3: 消失点 (Vanishing Point)</strong>
+一辆车在笔直平坦的高速公路上行驶。如果前视相机的光轴完全平行于路面（Pitch=0, Roll=0），那么车道线消失点在图像的什么位置？如果相机稍微低头（Pitch &gt; 0），消失点会往哪里移动？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 消失点 $v_{\infty} \approx f_y \cdot \tan(\text{pitch}) + c_y$。
+<br>
+<strong>Answer:</strong></p>
+<ol>
+<li>如果完全平行，消失点位于图像垂直中心 $c_y$ 处（也就是地平线位置）。</li>
+<li>如果低头（Pitch 增加，相机向下看），地平线在图像中会上升，所以消失点会<strong>向上</strong>移动。（注意：这取决于坐标系定义，如果是图像坐标系 $v$ 向下，数值变小即向上）。</li>
+</ol>
+</details>
+<p><strong>Q4: 鱼眼相机的死角</strong>
+一个典型的 7V 布局（前视+后视+4环视）。假设环视鱼眼相机的 FOV 是 190 度，安装在后视镜下方垂直向下看。
+请问：在车身侧面远处是否存在盲区？为什么 BEV 拼接图在远处通常会是一个圆角矩形或者是模糊的？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 鱼眼相机的分辨率随角度变化。
+<br>
+<strong>Answer:</strong></p>
+<ol>
+<li>理论上 190 度覆盖了侧面所有区域，甚至包括一点点天空。但在远处（接近地平线），光线入射角接近 90 度。</li>
+<li>鱼眼镜头在边缘的分辨率极低（单位角度占用的像素极少）。</li>
+<li>因此，虽然“看得到”，但在 BEV 投影拉伸后，远处的像素会被拉得极大且模糊，有效探测距离通常只有 10-15 米，再远就无法用于感知了。</li>
+</ol>
+</details>
+<h3 id="advanced">挑战题 (Advanced)</h3>
+<p><strong>Q5: 外参链式计算</strong>
+已知：</p>
+<ul>
+<li>激光雷达 (Lidar) 到车身 (Ego) 的变换：$T_{ego \leftarrow lidar}$</li>
+<li>相机 (Cam) 到激光雷达 (Lidar) 的变换：$T_{lidar \leftarrow cam}$
+请写出将相机坐标系下的一个点 $P_{cam}$ 转换到车身坐标系 $P_{ego}$ 的公式。
+如果 $T$ 均为 $4\times4$ 矩阵，顺序是怎样的？</li>
+</ul>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 矩阵乘法从右向左进行变换。
+<br>
+<strong>Answer:</strong>
+$P_{ego} = T_{ego \leftarrow lidar} \times T_{lidar \leftarrow cam} \times P_{cam}$
+注意：下标的链式法则。$A \leftarrow B$ 乘以 $B \leftarrow C$ 等于 $A \leftarrow C$。
+很多库（如 Eigen）使用列向量右乘，矩阵在左。如果使用行向量左乘，顺序相反。</p>
+</details>
+<p><strong>Q6: Rolling Shutter 的速度效应</strong>
+车速 $108 \text{km/h}$ ($30 \text{m/s}$)。相机是 Rolling Shutter，逐行曝光。图像高 1080 行，读出时间 (Readout time) 为 $30 \text{ms}$。
+在拍摄侧面经过的一个静止交通标志时，如果标志在图像里占据了满屏高度，那么图像最底部的像素比最顶部的像素晚曝光多久？在这段时间内，车向前移动了多少米？这会让垂直的杆子看起来倾斜多少？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 简单的物理运动计算。
+<br>
+<strong>Answer:</strong></p>
+<ol>
+<li>时间差 $\Delta t = 30 \text{ms} = 0.03 \text{s}$。</li>
+<li>移动距离 $\Delta d = v \times \Delta t = 30 \text{m/s} \times 0.03 \text{s} = 0.9 \text{m}$。</li>
+<li>现象：原本垂直的杆子，在图像底部会被向后（运动相反方向）拉伸 0.9 米（投影到像素空间）。如果是向侧面看，杆子会倾斜；如果是向前看，物体会被压扁或拉长。</li>
+</ol>
+</details>
+<p><strong>Q7: 温度对外参的影响 (Thermal Drift)</strong>
+在冬天（-10°C）标定的外参，到了夏天（40°C）还能用吗？假设相机支架是铝合金做的，长度 20cm，温差 50 度会带来多大的形变？这对 200 米外的感知有影响吗？</p>
+<details>
+<summary><b>点击查看答案提示</b></summary>
+<p><strong>Hint:</strong> 铝的热膨胀系数 $\approx 23 \times 10^{-6} / K$。角偏差比位移偏差更致命。
+<br>
+<strong>Answer:</strong></p>
+<ol>
+<li>线性膨胀：$0.2m \times 50 \times 23 \times 10^{-6} \approx 0.23 mm$。位移看起来很小。</li>
+<li>角度变化：如果支架是非均匀膨胀（例如一侧受热），可能导致相机发生 0.1 度左右的偏转。</li>
+<li>影响：0.1 度的 Pitch 偏差在 200 米处造成的垂直误差约为 $200 \times \tan(0.1^\circ) \approx 0.35m$。这足以让障碍物检测框这抖动，或者把路面误判为障碍物。因此，<strong>量产车通常需要在线自标定算法来实时修正 Pitch 漂移</strong>。</li>
+</ol>
+</details>
+<hr />
+<h2 id="8-gotchas">8. 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="81">8.1 玻璃折射是“隐形杀手”</h3>
+<ul>
+<li><strong>陷阱</strong>：在台架上标好了内参，装车后隔着挡风玻璃看世界。</li>
+<li><strong>后果</strong>：挡风玻璃通常是双曲面，且有厚度。它不仅改变焦距，还会引入不规则畸变。</li>
+<li><strong>对策</strong>：<strong>整车标定</strong>。必须在相机安装到位、挡风玻璃安装好之后，在车头前方进行带玻璃的内参+外参标定。</li>
+</ul>
+<h3 id="82-t">8.2 外参平移 $T$ 的测量黑洞</h3>
+<ul>
+<li><strong>陷阱</strong>：旋转 $R$ 算得很准，但相机到后轴的距离 $T$ 是用卷尺量的。</li>
+<li><strong>后果</strong>：单目测距算法（依赖 $H_{cam}$ 高度信息）会失效；多传感器融合时，目标会重影。</li>
+<li><strong>对策</strong>：<ol>
+<li>尽可能使用 RTK-GNSS 的轨迹反推车辆中心。</li>
+<li>如果必须手量，寻找车辆的刚性基准点（如轮毂中心、车门锁扣），利用 CAD 图纸换算。</li>
+</ol>
+</li>
+</ul>
+<h3 id="83">8.3 坐标系“手性”反转</h3>
+<ul>
+<li><strong>陷阱</strong>：点云显示出来是像的，或者车往左转，感知画面往右转。</li>
+<li><strong>原因</strong>：混用了左手坐标系（Unity/Unreal 游戏引擎常用）和右手坐标系（ROS/物理学常用）。</li>
+<li><strong>对策</strong>：伸出右手，拇指X，食指Y，中指Z。如果不符合，就是左手系或轴定义错了。</li>
+</ul>
+<h3 id="84">8.4 标定板不够平</h3>
+<ul>
+<li><strong>陷阱</strong>：重投影误差很大，以为是算法问题，其实是板子弯了。</li>
+<li><strong>Check</strong>：把直尺靠在标定板面上，看有没有漏光。或者对着镜子照，看格子线条是否弯曲。</li>
+</ul>
+<h3 id="85-cropresize">8.5 忘记内参的 Crop/Resize</h3>
+<ul>
+<li><strong>陷阱</strong>：模型训练时把图片 Crop 了一块，或者 Resize 到了 $512 \times 512$，但在推理时直接用了原始分辨率的内参矩阵 $K$。</li>
+<li><strong>后果</strong>：所有投影全部错位。</li>
+<li><strong>对策</strong>：在预处理流水线中，任何对图像的几何变换（Resize, Crop, Pad），都必须同步对内参矩阵 $K$ 进行矩阵乘法变换。</li>
+</ul>
+<hr />
+<h2 id="9-tools">9. 推荐工具 (Tools)</h2>
+<ul>
+<li><strong>Kalibr</strong> (GitHub): 自动驾驶行业标杆级的多传感器（Camera-IMU）标定工具，支持连续时间 B-Spline 优化。</li>
+<li><strong>ROS <code>camera_calibration</code></strong>: 最基础的工具，适合初学者体验。</li>
+<li><strong>OpenCV Interactive Calibration</strong>: 提供了可视化的畸变修正效果，很直观。</li>
+<li><strong>Foxglove Studio</strong>: 极其强大的可视化工具，用于检查 TF Tree（坐标系树）是否正确连接，以及可视化投影结果。</li>
+<li><strong>AprilTag 库</strong>: 用于高精度生成和检测标定靶标。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter4.html" class="nav-link prev">← Chapter 4：传感器安装布置、线束与车载网络</a><a href="chapter6.html" class="nav-link next">Chapter 6：线控改装与车辆接口 (Drive-by-Wire) →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

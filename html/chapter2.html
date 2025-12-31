@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 2：车辆平台选择与可改装性评估</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class="active"><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-2">Chapter 2：车辆平台选择与可改装性评估</h1>
+<h2 id="1">1. 开篇与学习目标</h2>
+<p><strong>“Don't fight the car. Choose the right car.”</strong>
+在 DIY 自动驾驶项目中，底盘选型是决定项目难度的<strong>第一变量</strong>。一个对电控友好的底盘能让你在第一周就跑通“Hello World”控制指令；而一个封闭、老旧的底盘可能会让你在机械改装的泥潭里挣扎半年，最终只得到一个抖动、延迟巨大的半成品。</p>
+<p>本章不仅仅是教你买什么车，更是教你如何像一名车辆工程师一样，<strong>Audit（审计）</strong> 一辆车的电子电气架构（E/E架构）和机械特性。我们将围绕 <strong>7V 纯视觉方案 + Orin 计算平台</strong> 这一目标配置，对车辆的空间、电力、算力承载能力进行极限评估。</p>
+<p><strong>本章学习目标</strong>：</p>
+<ol>
+<li><strong>线控审计能力</strong>：掌握如何通过外观和简单测试，判断车辆的转向、制动、动力是否支持“线控（Drive-by-Wire）”。</li>
+<li><strong>电子架构逆向</strong>：理解网关（Gateway）与 CAN 总线拓扑，评估协议破解的可行性。</li>
+<li><strong>能源管理工程</strong>：设计一套能支撑 200W+ 负载且不损坏原车电池的供电系统。</li>
+<li><strong>物理布置（Packaging）</strong>：针对 7V 方案，评估相机安装的可行性、遮挡风险及走线难度。</li>
+<li><strong>BOM 与预算</strong>：建立分阶段的物料清单。</li>
+</ol>
+<hr />
+<h2 id="2">2. 核心论述：车辆平台的可改装性</h2>
+<h3 id="21">2.1 车辆分级：从“能动”到“能跑”</h3>
+<p>我们将适合改装的车辆分为三个梯队：</p>
+<ul>
+<li><strong>Tier 1：原生线控开放/半开放车型（极力推荐）</strong><ul>
+<li><strong>特征</strong>：纯电动（BEV），电子换挡，标配 L2 辅助驾驶硬件。</li>
+<li><strong>代表</strong>：部分基于开源项目（如 Comma.ai/OpenPilot）已验证的车型（如某些年份的 Toyota/Lexus 混动，Hyundai/Kia 电动）。</li>
+<li><strong>优势</strong>：CAN 协议已知（有现成 DBC 文件），原车 EPS 和 iBooster 响应极快。</li>
+</ul>
+</li>
+<li><strong>Tier 2：具备线控基础但协议封闭车型（适合高阶玩家）</strong><ul>
+<li><strong>特征</strong>：具备 EPS 和电子助力刹车，但网关有防火墙（Security Gateway），或者协议未公开。</li>
+<li><strong>挑战</strong>：需要自行抓包逆向 CAN 信号，或者物理绕过网关。</li>
+</ul>
+</li>
+<li><strong>Tier 3：机械/液压主导车型（极力劝退）</strong><ul>
+<li><strong>特征</strong>：液压助力转向、真空助力刹车、机械手刹、机械换挡杆。</li>
+<li><strong>后果</strong>：需要加装巨大的外挂电机、拉线、推杆。机械间隙大，控制精度差，极不安全。</li>
+</ul>
+</li>
+</ul>
+<h3 id="22-drive-by-wire-deep-dive">2.2 线控能力深度盘点 (Drive-by-Wire Deep Dive)</h3>
+<p>你需要对以下四大系统进行“体检”。</p>
+<h4 id="221">2.2.1 纵向控制：加速与制动</h4>
+<p><strong>加速（Throttle）</strong>：</p>
+<ul>
+<li><strong>检查方法</strong>：看油门踏板上方是否有拉线。几 2010 年后的车都是电子油门（Drive-by-Wire）。</li>
+<li><strong>改装原理</strong>：拦截踏板的模拟电压信号（通常是两路互为校验的电压），或者直接在 CAN 总线上伪造扭矩请求报文。</li>
+</ul>
+<p><strong>制动（Braking）—— 最大的难点</strong>：</p>
+<ul>
+<li><strong>方案 A：真空助力泵 (Vacuum Booster)</strong> —— <em>Tier 3 标志</em><ul>
+<li><strong>特征</strong>：刹车油壶后方有个巨大的黑色圆鼓。</li>
+<li><strong>改装</strong>：需加装“踏板机器人”或电液推杆。<strong>缺点</strong>：安装不仅破坏内饰，且存在机械卡死的风险，无法实现精确减速度控制。</li>
+</ul>
+</li>
+<li><strong>方案 B：电子液压制动 (EHB / iBooster)</strong> —— <em>Tier 1 标志</em><ul>
+<li><strong>特征</strong>：刹车总泵体积小，有明显的电机模块，通常有“滋滋”的电机声。</li>
+<li><strong>改装</strong>：通过 CAN 发送减速度请求（Deceleration Request），例如 <code>-2.0 m/s^2</code>。系统会自动调节液压。</li>
+</ul>
+</li>
+<li><strong>方案 C：电子手刹 (EPB)</strong><ul>
+<li><strong>误区</strong>：很多新手以为可以用 EPB 刹车。EPB 只“松/紧”两种状态，且响应极慢（1-2秒），仅可用作<strong>最后一道防线的紧急制动</strong>，不可用于行车控制。</li>
+</ul>
+</li>
+</ul>
+<h4 id="222-steering">2.2.2 横向控制：转向 (Steering)</h4>
+<ul>
+<li><strong>必须具备</strong>：EPS (Electric Power Steering)。</li>
+<li><strong>控制模式区别</strong>：<ul>
+<li><strong>扭矩叠加 (Torque Overlay)</strong>：大多数原车 L2 接口只允许你施加一个额外的扭矩。你需要自己写 PID 闭环来控制方向盘角度。<strong>难度：中。</strong></li>
+<li><strong>角度控制 (Angle Control)</strong>：直接发送“请转到 500 度”。底层 ECU 负责闭环。<strong>难度：低（但少见）。</strong></li>
+</ul>
+</li>
+<li><strong>常见坑：扭矩限制</strong>。为了安全，原车 EPS 通常限制外部指令的最大扭矩（例如 3Nm）。这意味着在急弯大曲率路况下，你的自动驾驶可能会“转不过去”。</li>
+</ul>
+<h4 id="223-gear">2.2.3 档位 (Gear)</h4>
+<ul>
+<li>如果你想做全自动泊车（APA），车辆必须支持电子换挡。如果是机械档把，你的车只能在单一档位下测试，无法自动完成 D-R 切换。</li>
+</ul>
+<h3 id="23-can">2.3 车载网络拓扑与 CAN 接入实战</h3>
+<p>找到 OBD 口是不够的，你需要切入车辆的“中枢神经”。</p>
+<h4 id="231-ascii">2.3.1 网络拓扑简图 (ASCII)</h4>
+<div class="codehilite"><pre><span></span><code>                 [OBD-II Port]
+                      | (仅诊断信号，通常被网关隔离)
+                      v
+              +-------+-------+
+              |   Gateway     | &lt;--- 关键路口：安全网关
+              +-------+-------+
+                      |
+      +---------------+-----------------+
+      |               |                 |
+ [PT CAN]        [Chassis CAN]     [ADAS CAN] (最理想接入点)
+(动力总成)        (底盘控制)        (辅助驾驶)
+    |                 |                 |
+  Engine             EPS (转向)      Radar
+  Trans              EHB (制动)      Camera
+  Battery            EPB             
+</code></pre></div>
+
+<h4 id="232-rule-of-thumb">2.3.2 物理接入点查找 (Rule of Thumb)</h4>
+<ol>
+<li><strong>ADAS 摄像头位置</strong>：拆开挡风玻璃后视镜处的塑料壳，通常能找到原车 L2 相机的接口。这里一定有 ADAS CAN。</li>
+<li><strong>网关背面</strong>：找到网关模块（通常在方向盘下或手套箱后），通过<strong>无损转接线（Y-Splitter）</strong>引出 CAN High / CAN Low。</li>
+<li><strong>电阻测试</strong>：CAN 总线两端有 120Ω 终端电阻。断电状态下，用万用表量 CAN H 和 CAN L 之间的电阻，应为 <strong>60Ω</strong> 左右。</li>
+</ol>
+<h3 id="24-orin-7v">2.4 电源体系设计：Orin + 7V 的供电挑战</h3>
+<h4 id="241-power-budget">2.4.1 功率预算表 (Power Budget)</h4>
+<p>| 组件 | 峰值功耗 (W) | 闲置功耗 (W) | 电压需求 | 备注 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">组件</th>
+<th style="text-align: center;">峰值功耗 (W)</th>
+<th style="text-align: center;">闲置功耗 (W)</th>
+<th style="text-align: left;">电压需求</th>
+<th style="text-align: left;">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Orin AGX (64GB)</strong></td>
+<td style="text-align: center;">60W</td>
+<td style="text-align: center;">15W</td>
+<td style="text-align: left;">12V-20V</td>
+<td style="text-align: left;">核心计算，MAXN 模式</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>7x GMSL Cameras</strong></td>
+<td style="text-align: center;">25W</td>
+<td style="text-align: center;">25W</td>
+<td style="text-align: left;">PoC (同轴供电)</td>
+<td style="text-align: left;">经由解串器供电</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>LCD 触摸屏</strong></td>
+<td style="text-align: center;">15W</td>
+<td style="text-align: center;">5W</td>
+<td style="text-align: left;">12V/USB-C</td>
+<td style="text-align: left;">此时亮度最大</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>网络交换机</strong></td>
+<td style="text-align: center;">8W</td>
+<td style="text-align: center;">5W</td>
+<td style="text-align: left;">12V/5V</td>
+<td style="text-align: left;">负责数据交换</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>4G/5G 模块</strong></td>
+<td style="text-align: center;">5W</td>
+<td style="text-align: center;">1W</td>
+<td style="text-align: left;">USB</td>
+<td style="text-align: left;">数据回流</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>外设 (GPS/IMU)</strong></td>
+<td style="text-align: center;">3W</td>
+<td style="text-align: center;">3W</td>
+<td style="text-align: left;">5V</td>
+<td style="text-align: left;"></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>总计 (Total)</strong></td>
+<td style="text-align: center;"><strong>~116W</strong></td>
+<td style="text-align: center;"><strong>~54W</strong></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"><strong>建议预留 150W 设计余量</strong></td>
+</tr>
+</tbody>
+</table>
+<h4 id="242">2.4.2 供电方案：隔与保护</h4>
+<p><strong>绝对禁止</strong>：直接把线拧在电瓶正负极上裸奔。</p>
+<p><strong>推荐方案</strong>：</p>
+<ol>
+<li><strong>ACC 信号控制</strong>：Orin 不应常电工作。使用继电器，由车辆 ACC（钥匙打火信号）触发主电源通断。</li>
+<li><strong>稳压 DC-DC</strong>：车辆发电机的电压在 12.5V - 14.8V 波动。建议加装宽压输入（9V-36V 转 12V/24V）的稳压模块，保护 Orin。</li>
+<li><strong>辅助电池 (Aux Battery)</strong>：<ul>
+<li>在后备箱放置一块小的 20Ah 磷酸铁锂电池。</li>
+<li>使用 <strong>双电池隔离器 (Dual Battery Isolator)</strong> 连接主副电池。</li>
+<li><strong>逻辑</strong>：发动机启动时，发电机给主+副电池充电；熄火驻车调试时，Orin 只消耗副电池，<strong>绝不耗尽主电池导致无法点火</strong>。</li>
+</ul>
+</li>
+</ol>
+<h3 id="25-7v-packaging">2.5 7V 传感器布置评估 (Packaging)</h3>
+<p>7V 方案（前视x2 + 周视x4 + 后视x1）对安装位置有严格的物理要求。</p>
+<ul>
+<li><strong>前视双目 (Front Stereo)</strong>：<ul>
+<li><strong>基线 (Baseline)</strong>：建议 12cm - 20cm。</li>
+<li><strong>玻璃问题</strong>：普通轿车挡风璃有曲率，导致双目极难对齐。</li>
+<li><strong>Rule of Thumb</strong>：不要试图把相机贴在玻璃内侧做双目（除非你有极强的标定和去畸变能力）。对于 DIY，建议<strong>硬连接支架</strong>固定在车顶行李架或吸盘上（虽然丑，但几何结构稳定）。</li>
+</ul>
+</li>
+<li><strong>侧视/周视 (Surround)</strong>：<ul>
+<li><strong>后视镜位置</strong>：这是最佳盲区覆盖点。评估后视镜下壳体是否平整，能否钻孔安装鱼眼相机。</li>
+<li><strong>翼子板位置</strong>：类似 Tesla 的侧后视。DIY 常用 3M VHB 工业双面胶粘贴 3D 打印的外壳。</li>
+</ul>
+</li>
+<li><strong>走线灾难 (Cable Routing)</strong>：<ul>
+<li>最难的一步不是安装，而是<strong>穿线</strong>。特别是从车门（后视镜相机）穿过车身连接处的橡胶软管（Grommet）到达车内。这通常需要拆卸门板。</li>
+<li><strong>替代方案</strong>：如果不愿拆门，可走明线（用大力胶带固定），但仅限低速封闭场地测试，严禁上路。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="3">3. 本章小结</h2>
+<ul>
+<li><strong>选车定生死</strong>：没有电子助转向（EPS）和电子助力制动（iBooster/EHB）的车，直接 Pass。</li>
+<li><strong>CAN 是钥匙</strong>：在买车前，先去 GitHub 搜一下有没有这辆车的 DBC 文件。</li>
+<li><strong>电力需隔离</strong>：150W 的持续负载对于燃油车电瓶是沉重负担，必须上 DC-DC 稳压和辅助电池隔离方案。</li>
+<li><strong>安装需预演</strong>：在下单买相机前，先用纸板剪出相机和镜头的模型，贴在车上看看视场角是否被遮挡（被雨刮、车头、后视镜外壳遮挡）。</li>
+</ul>
+<hr />
+<h2 id="4">4. 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1: 供电线径选择</strong>
+你的系统满载功率 150W，使用 12V 供电。</p>
+<ol>
+<li>计算电流大小。</li>
+<li>查阅 AWG 线规表，从电池到后备箱（线长 5米）应该选用多粗的电源线，才能保证压降小于 0.5V？（提示：考虑导线电阻）。</li>
+</ol>
+<details>
+<summary>点击展开答案提示</summary>
+<ol>
+<li><strong>电流</strong>：$I = P / U = 150W / 12V = 12.5A$。</li>
+<li><strong>线径选择</strong>：<ul>
+<li>5米长的线，往返回路实际上是 10米导线长度。</li>
+<li>查表可知，12 AWG (3.31 mm²) 的铜线电阻约为 5.2 Ω/km。10米电阻约为 0.052 Ω。</li>
+<li>压降 $V_{drop} = I \times R = 12.5 \times 0.052 = 0.65V$ (略超 0.5V)。</li>
+<li><strong>建议</strong>：为了安全和更低压降，建议选择 <strong>10 AWG (5.26 mm²)</strong> 或更粗的线材。</li>
+</ul>
+</li>
+</ol>
+</details>
+<p><strong>Q2: 传感器遮挡检查</strong>
+你将广角鱼眼相机安装在后视镜下方，目的是看清车轮旁的盲区。安装后发现画面一角总是有个黑影。</p>
+<ol>
+<li>这可能是什么？</li>
+<li>如果不能移动相机位置，如何在软件层面处理？</li>
+</ol>
+<details>
+<summary>点击展开答案提示</summary>
+<ol>
+<li><strong>黑影</strong>：很可能是后视镜壳体本身的边缘，或者车门把手。</li>
+<li><strong>软件处理</strong>：<ul>
+<li><strong>ROI裁剪 (Masking)</strong>：在图像预处理阶段，设置一个静态 Mask（掩码），将固定遮挡区域的像素值置为 0 或忽略，防止感知算法将其误识别为障碍物。</li>
+<li><strong>内外参标定</strong>：确保标定过程中已考虑遮挡，不要在遮挡区提特征点。</li>
+</ul>
+</li>
+</ol>
+</details>
+<p><strong>Q3: CAN 抓包分析</strong>
+你录制了一段 CAN 数据，发现 ID <code>0x2C4</code> 的报文在方向盘静止时数据不变，转动时数据剧烈跳动。
+如何验证这是否是“方向盘转角”信号？（提供一种验证操作步骤）</p>
+<details>
+<summary>点击展开答案提示</summary>
+<ul>
+<li><strong>步骤</strong>：<ol>
+<li><strong>左打死</strong>：将方向盘向左打到底，记录该 ID 的数据值（例如可能是正的最大值）。</li>
+<li><strong>右打死</strong>：将方向盘向右打到底，记录数据值（可能是负的最大值或补码形式）。</li>
+<li><strong>回正</strong>：回正方向盘，观察数值是否接近 0。</li>
+<li><strong>线性验证</strong>：匀速转动一圈，观察 SavvyCAN 等工具上的波形是否平滑线性变化，且无断点。</li>
+</ol>
+</li>
+</ul>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q4: 启动电压跌落 (Cranking Dropout)</strong>
+即使你加了 DC-DC，在寒冷的冬天发动汽车瞬间，Orin 还是重启了。示波器显示电池电压瞬间跌到了 5.5V，持续了 400ms。标准的宽压模（9V-36V）失效。请设计一个低成本电路解决这个问题。</p>
+<details>
+<summary>点击展开答案提示</summary>
+<ul>
+<li><strong>问题</strong>：输入电压低于 DC-DC 的最低工作电压 (UVLO)。</li>
+<li><strong>方案：二极管 + 超级电容缓冲网络</strong>。<ul>
+<li>在 DC-DC 输入端前串联一个大功率肖特基二极管（防止电流回流到起动机）。</li>
+<li>在二极管和 DC-DC 之间并联一个大容量电容组（例如 10,000uF 电解电容，或者更佳的法拉电容）。</li>
+<li><strong>原理</strong>：当电池电压跌落时，二极管截止，电容放电维持 DC-DC 输入端的电压在 9V 以上持续几秒钟，足够度过点火瞬间。</li>
+</ul>
+</li>
+</ul>
+</details>
+<p><strong>Q5: 开放性思考 - 7V 冗余设计</strong>
+假设前视主相机在高速公路上被飞虫撞击完全遮挡。在 7V 架构中，哪些传感器可以作为降级后的替补？这限制了车辆接下来能做什么动作？</p>
+<details>
+<summary>点击展开答案提示</summary>
+<ul>
+<li><strong>替补</strong>：<ul>
+<li><strong>前视广角/双目副摄</strong>：如果有双目或不同焦段的前视，可切换源。</li>
+<li><strong>前侧视鱼眼 (Front-Side Fisheye)</strong>：两个侧前视相机通常有部分重叠区域覆盖正前方，虽然畸变大且距离短（可能只有30-50米），但能勉强看到前方车道线和近处障碍物。</li>
+</ul>
+</li>
+<li><strong>限制与动作</strong>：<ul>
+<li><strong>感知距离剧减</strong>：无法看到远处的路况。</li>
+<li><strong>动作</strong>：系统必须触发 <strong>MRM (Minimum Risk Maneuver)</strong>。不能继续高速巡航，应立即减速、打双闪，并利用侧视相机寻找最近的应急车道或路边安全停车。</li>
+</ul>
+</li>
+</ul>
+</details>
+<hr />
+<h2 id="5-gotchas">5. 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="1_1">陷阱 1：忽视了“休眠电流”</h3>
+<ul>
+<li><strong>现象</strong>：改装完这一周没开，下周一发现车门打不开了，电瓶彻底挂掉。</li>
+<li><strong>原因</strong>：即使 Orin 关机了，你的 DC-DC 模块、CAN 盒子或者 USB HUB 可能还接在常电上，有 50mA-100mA 的静态电流。一周时间足以抽干小电瓶。</li>
+<li><strong>对策</strong>：所有改装电路必须经过 ACC 继电器控制，或者设计严格的<strong>暗电流 (Dark Current)</strong> 测试，确保熄火后总寄生电流 &lt; 20mA。</li>
+</ul>
+<h3 id="2-usb-hub">陷阱 2：使用消费级 USB Hub</h3>
+<ul>
+<li><strong>现象</strong>：车子过个减速带，键盘鼠标失灵，或者 USB 相机掉线。</li>
+<li><strong>原因</strong>：普通的 USB 接口没有锁扣，且 PCB 焊接不耐震。</li>
+<li><strong>对策</strong>：对于关键连接，避免使用 USB。如果必须用，使用工业级带螺丝锁定的 USB Hub，并打上热熔胶或硅胶固定。</li>
+</ul>
+<h3 id="3_1">陷阱 3：内饰拆解的不可逆性</h3>
+<ul>
+<li><strong>现象</strong>：拆开 A 柱饰板走线，结果卡扣全部断在里面，装回去后异响严重。</li>
+<li><strong>Rule of Thumb</strong>：<ol>
+<li>在拆任何饰板前，去买一包该车型的<strong>备用塑料卡扣</strong>（某宝几块钱一包）。</li>
+<li>购买专业的<strong>内饰拆卸撬棒工具</strong>，不要用螺丝刀硬撬。</li>
+</ol>
+</li>
+</ul>
+<h3 id="4-ground-loop">陷阱 4：地线回路 (Ground Loop) 导致的烧板子</h3>
+<ul>
+<li><strong>现象</strong>：插拔 HDMI 或 USB 线时冒火花，或者烧毁 Orin 的接口。</li>
+<li><strong>原因</strong>：Orin 接副电瓶，显示器接了主电瓶/点烟器，两者“地”电位不一致。当信号线连接时，巨大的均衡电流通过信号线的 GND 针脚流过。</li>
+<li><strong>对策</strong>：<strong>共地 (Common Ground)</strong>。所有设备的电源负极必须最终汇聚到车身的一个金属接地点上（Star Grounding），且在该点牢固连接。</li>
+</ul>
+<hr />
+<p><a href="chapter1.html">&lt; Chapter 1: 项目范围与架构</a> | <a href="index.html">index</a> | <a href="chapter3.html">Chapter 3: 传感器选型与采购 &gt;</a></p>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter1.html" class="nav-link prev">← Chapter 1：项目范围、ODD 与 7V 总体架构</a><a href="chapter3.html" class="nav-link next">Chapter 3：7V 相机与传感器选型与采购 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 1：项目范围、ODD 与 7V 总体架构</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class="active"><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class=""><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-1odd-7v">Chapter 1：项目范围、ODD 与 7V 总体架构</h1>
+<h2 id="1">1. 开篇</h2>
+<p>欢迎来到自动驾驶的“深水区”。
+在开始拧第一颗螺丝或训练第一个模型之前，我们必须进行严肃的系统工程设计。DIY 自动驾驶最危险的敌人不是技术难题，而是<strong>“目标蔓延”（Scope Creep）</strong>和<strong>“安全无知”</strong>。如果一开始没有定义好数据流和硬件边界，后期你将在无尽的“线束重做”和“模型不收敛”中耗尽热情。</p>
+<p>本章将为整个项目确立骨架。我们将定义一个基于 <strong>7V 纯视觉方案</strong>（参考 Tesla HW3/4 及主流新势力配置），结合 <strong>NVIDIA Orin 计算平台</strong> 和 <strong>Vision-Language-Action (VLA)</strong> 端到端大模型的系统架构。</p>
+<h3 id="_1">本章学习目标</h3>
+<ul>
+<li><strong>界定边界</strong>：清晰定义 DIY 项目的 ODD（运行设计域），理解我们 Waymo/Tesla 量产车的本质区别。</li>
+<li><strong>掌握 7V 构型</strong>：深入理解为什么是 7 个相机？它们各自的光学参数（FOV、焦距）如何配合以消除盲区？</li>
+<li><strong>架构认知</strong>：从系统工程角度，理解数据如何在 Sensor -&gt; SerDes -&gt; Orin -&gt; Android -&gt; CAN -&gt; Wire-Control 之间流动。</li>
+<li><strong>VLA 集成</strong>：理解大语言模型（LLM/VLM）如何作为一个“高层决策者”介入传统的 AD 软件栈。</li>
+<li><strong>安全分层</strong>：设计一套在软件死机时仍能保命的硬件安全逻辑。</li>
+</ul>
+<hr />
+<h2 id="11">1.1 项目目标与边界</h2>
+<h3 id="111-mvp">1.1.1 核心目标：构建可进化的 MVP</h3>
+<p>我们的目标不是一次性造出一辆 Robotaxi，而是构建一个<strong>最小可行性产品（MVP）</strong>，并具备以下能力：</p>
+<ol>
+<li><strong>闭环验证</strong>：在封闭或低风险道路上，车辆能根据视觉输入自动控制转向、油门和制动。</li>
+<li><strong>数据收割机</strong>：车辆是一个高吞吐的数据采集平台，能够同步录制 7路视频 + CAN + IMU 数据，用于离训练。</li>
+<li><strong>座舱融合</strong>：Android 中控屏不仅是娱乐系统，更是自动驾驶的“调试终端”和“可视化窗口”（SR, Scene Reconstruction）。</li>
+<li><strong>VLA 实验台</strong>：能够部署 OpenVLA、RT-2 等变体模型，测试“语言指令驱动驾驶”的可能性。</li>
+</ol>
+<h3 id="112-out-of-scope">1.1.2 明确“不做”什么（Out of Scope）</h3>
+<ul>
+<li><strong>严禁 L4/L5 无人化</strong>：任何时候，驾驶位必须有安全员，且双手不得离开方向盘防备范围。</li>
+<li><strong>排除高精地图强依赖</strong>：我们将采用“轻地图”或“无图”方案。DIY 难以维护鲜度极高的高精地图，过度依赖会导致系统极其脆弱。</li>
+<li><strong>不追求车规级耐久</strong>：我们的硬件选型优先考虑“易开发性”和“性能”，而非“十万公里无故障”。但在<strong>安全链路</strong>上必须追求工业级可靠性。</li>
+</ul>
+<hr />
+<h2 id="12-odd-operational-design-domain">1.2 ODD 定义 (Operational Design Domain)</h2>
+<p>ODD 是系统能工作的“舒适区”。超出这个区域，系统必须主动降级（Degrade）或退出（Disengage）。</p>
+<p>| 维度 | DIY 项目建议 ODD (Safe Zone) | 挑战区 (Caution) | 禁入区 (Danger / Out of ODD) |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">维度</th>
+<th style="text-align: left;">DIY 项目建议 ODD (Safe Zone)</th>
+<th style="text-align: left;">挑战区 (Caution)</th>
+<th style="text-align: left;">禁入区 (Danger / Out of ODD)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>道路结构</strong></td>
+<td style="text-align: left;">封闭园区道路、车道线清晰的城市快速路/高速</td>
+<td style="text-align: left;">乡村道路（无标线）、路口错位、大曲率匝道</td>
+<td style="text-align: left;">施工改道区、无保护左转、复杂环岛</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>速度范围</strong></td>
+<td style="text-align: left;">0-40 kph (城市/园区)<br>40-80 kph (高速跟车)</td>
+<td style="text-align: left;">80-100 kph</td>
+<td style="text-align: left;">&gt;100 kph (气动与底盘动态极其复杂，风险指数级上升)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>光照条件</strong></td>
+<td style="text-align: left;">1000+ Lux (日间)、有路灯的夜晚</td>
+<td style="text-align: left;">黄昏/黎明 (逆光/侧逆光严重)</td>
+<td style="text-align: left;">&lt;10 Lux (无灯乡村夜路)、进出隧道瞬间 (AE剧变)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>天气</strong></td>
+<td style="text-align: left;">晴、阴、小雨</td>
+<td style="text-align: left;">中雨 (雨刮器中档)、侧风</td>
+<td style="text-align: left;">暴雨/雪 (传感器遮挡)、路面结冰 (轮胎打滑，控制模型失效)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>通信/定位</strong></td>
+<td style="text-align: left;">GNSS RTK Fixed/Float</td>
+<td style="text-align: left;">城市峡谷 (Multipath 严重)</td>
+<td style="text-align: left;">地下车库 (除非开发了纯视觉 SLAM)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Rule of Thumb (ODD 监控)</strong>
+系统内部必须有一个模块 <code>ODD Monitor</code>。如果检测到雨刮器速度超过阈值、或者摄像头连续过曝/欠曝超过 5 帧、或者 RTK 丢失，系统应立即报警并提示接管，而不是硬撑。</p>
+</blockquote>
+<hr />
+<h2 id="13-7v">1.3 7V 传感器构型详述</h2>
+<p>为什么是 7V？这是覆盖率、算力与成本的黄金平衡点。</p>
+<ul>
+<li><strong>Tesla Model 3/Y (旧款)</strong>: 8V (前3 + 侧4 + 后1)</li>
+<li><strong>小鹏 P7</strong>: 类似于 7V-10V 配置</li>
+<li><strong>DIY 推荐</strong>: <strong>7V</strong> (前2 + 侧4 + 后1)</li>
+</ul>
+<h3 id="131-ascii">1.3.1 传感器布局 ASCII 详解</h3>
+<div class="codehilite"><pre><span></span><code>       (Front of Vehicle)
+              ^
+              |
+      [CAM 1: Front Long]  &lt;-- 焦距 f=12mm~16mm, H-FOV ~30°
+      [CAM 2: Front Wide]  &lt;-- 焦距 f=6mm, H-FOV ~100°~120°
+              |
+   /---------------------\
+  /                       \
+(CAM 3: Front-Left)       (CAM 4: Front-Right)
+Pos: 翼子板/后视镜         Pos: 翼子板/后视镜
+Type: 鱼眼/广角            Type: 鱼眼/广角
+H-FOV: 150°~190°          H-FOV: 150°~190°
+ |                         |
+ |      [ COMPUTING ]      |
+ |      Orin AGX + GW      |
+
+ |      Orin AGX + GW      |
+ |                         |
+
+(CAM 5: Rear-Left)        (CAM 6: Rear-Right)
+Pos: 侧后方/B柱            Pos: 侧后方/B柱
+Type: 鱼眼/广角            Type: 鱼眼/广角
+H-FOV: 150°~190°          H-FOV: 150°~190°
+  \                       /
+   \                     /
+      [CAM 7: Rear Main]   &lt;-- 焦距 f=6mm, H-FOV ~100°
+              |
+       (Rear of Vehicle)
+</code></pre></div>
+
+<h3 id="132">1.3.2 各相机功能与选型逻辑</h3>
+<ol>
+<li><strong>前视长焦 (CAM 1)</strong><ul>
+<li><strong>任务</strong>：远距离物体检测（100m-200m），如红绿灯状态识别、远处的障碍物分类。</li>
+<li><strong>选型</strong>：IMX490/IMX390 等高动态范围 sensor，800万像素（8MP）为佳，以便看清远处的像素。</li>
+</ul>
+</li>
+<li><strong>前视广角 (CAM 2)</strong><ul>
+<li><strong>任务</strong>：车道线检测（Ego-lane）、切入车辆检测（Cut-in）、近距离行人。</li>
+<li><strong>配合</strong>：CAM 1 &amp; 2 的重叠区域可用于<strong>立体视觉（Stereo Vision）</strong>验证，或训练单目测距模型。</li>
+</ul>
+</li>
+<li><strong>周视/环视 (CAM 3,4,5,6)</strong><ul>
+<li><strong>任务</strong>：构建 BEV (Bird's Eye View) 鸟瞰图，覆盖盲区，实现自动泊车 (APA) 和 城区无保护路口通行。</li>
+<li><strong>选型</strong>：通常使用大广角或鱼眼镜头。如果主要为了智驾，安装位置通常在翼子板或后视镜下方，朝向侧后方；如果为了 360 泊车影像，通常朝向地面。<strong>本教程推荐“智驾优先”布局</strong>，即侧视相机要能看清隔壁车道的后方来车。</li>
+</ul>
+</li>
+<li><strong>后视 (CAM 7)</strong><ul>
+<li><strong>任务</strong>：高速变道时的后方安防、倒车影像。</li>
+</ul>
+</li>
+</ol>
+<h3 id="133">1.3.3 盲区分析</h3>
+<ul>
+<li><strong>近场盲区</strong>：车头正下方 0.5m 内、车轮侧面贴地处。这是纯视觉的物理局限。</li>
+<li><strong>应对策略</strong>：<ol>
+<li><strong>超声波雷达 (USS)</strong>：廉价且可靠的近场补盲（0-300cm）。</li>
+<li><strong>时序记忆 (Memory)</strong>：当车轮转动时，利用里程计推算之前看到的障碍物现在相对于车的位置（哪怕它已经进入盲区）。</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="14">1.4 系统架构：端到端与模块化的融合</h2>
+<p>为了兼顾<strong>可释性（安全性）</strong>与<strong>智能化（泛化性）</strong>，我们采用混合架构。</p>
+<h3 id="141">1.4.1 数据流架构图</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">graph</span><span class="w"> </span><span class="n">TD</span>
+<span class="w">    </span><span class="n">subgraph</span><span class="w"> </span><span class="n">Sensors</span>
+<span class="w">    </span><span class="n">Cams</span><span class="p">[</span><span class="mi">7</span><span class="n">V</span><span class="w"> </span><span class="n">Cameras</span><span class="p">]</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">GMSL2</span><span class="o">|</span><span class="w"> </span><span class="n">Deserializer</span>
+<span class="w">    </span><span class="n">IMU</span><span class="p">[</span><span class="n">IMU</span><span class="o">/</span><span class="n">GNSS</span><span class="p">]</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">UART</span><span class="o">/</span><span class="n">USB</span><span class="o">|</span><span class="w"> </span><span class="n">Orin</span>
+<span class="w">    </span><span class="n">Veh</span><span class="p">[</span><span class="n">Vehicle</span><span class="w"> </span><span class="n">CAN</span><span class="p">]</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">CAN</span><span class="o">-</span><span class="n">FD</span><span class="o">|</span><span class="w"> </span><span class="n">Gateway</span>
+<span class="w">    </span><span class="n">end</span>
+
+<span class="w">    </span><span class="n">subgraph</span><span class="w"> </span><span class="n">Orin_Compute_Unit</span>
+<span class="w">    </span><span class="n">Deserializer</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">MIPI</span><span class="w"> </span><span class="n">CSI</span><span class="o">|</span><span class="w"> </span><span class="n">Driver</span><span class="p">[</span><span class="n">Video</span><span class="w"> </span><span class="n">Driver</span><span class="p">]</span>
+<span class="w">    </span><span class="n">Driver</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">NvBufSurface</span><span class="o">|</span><span class="w"> </span><span class="n">Pre</span><span class="p">[</span><span class="n">Pre</span><span class="o">-</span><span class="n">Processing</span><span class="o">/</span><span class="n">ISP</span><span class="p">]</span>
+
+<span class="w">    </span><span class="n">Pre</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Tensor</span><span class="o">|</span><span class="w"> </span><span class="n">Percep</span><span class="p">[</span><span class="n">Perception</span><span class="w"> </span><span class="n">Model</span><span class="o">&lt;</span><span class="n">br</span><span class="o">&gt;</span><span class="p">(</span><span class="n">BEVFormer</span><span class="o">/</span><span class="n">TransVision</span><span class="p">)]</span>
+<span class="w">    </span><span class="n">Pre</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Tensor</span><span class="o">|</span><span class="w"> </span><span class="n">VLA</span><span class="p">[</span><span class="n">VLA</span><span class="w"> </span><span class="n">Model</span><span class="o">&lt;</span><span class="n">br</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Vision</span><span class="o">-</span><span class="n">Language</span><span class="o">-</span><span class="n">Action</span><span class="p">)]</span>
+
+<span class="w">    </span><span class="n">Percep</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Objects</span><span class="o">/</span><span class="n">Lanes</span><span class="o">|</span><span class="w"> </span><span class="n">WorldModel</span><span class="p">[</span><span class="n">World</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">Occupancy</span><span class="p">]</span>
+<span class="w">    </span><span class="n">VLA</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">High</span><span class="o">-</span><span class="n">Level</span><span class="w"> </span><span class="n">Intent</span><span class="o">|</span><span class="w"> </span><span class="n">Planner</span>
+
+<span class="w">    </span><span class="n">WorldModel</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">CostMap</span><span class="o">|</span><span class="w"> </span><span class="n">Planner</span><span class="p">[</span><span class="n">Planning</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">Control</span><span class="p">]</span>
+<span class="w">    </span><span class="n">Gateway</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Chassis</span><span class="w"> </span><span class="n">State</span><span class="o">|</span><span class="w"> </span><span class="n">Planner</span>
+
+<span class="w">    </span><span class="n">Planner</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Control</span><span class="w"> </span><span class="n">Cmd</span><span class="o">|</span><span class="w"> </span><span class="n">Safety</span><span class="p">[</span><span class="n">Safety</span><span class="w"> </span><span class="n">Guard</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">MRM</span><span class="p">]</span>
+<span class="w">    </span><span class="n">end</span>
+
+<span class="w">    </span><span class="n">subgraph</span><span class="w"> </span><span class="n">Execution</span>
+<span class="w">    </span><span class="n">Safety</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Safe</span><span class="w"> </span><span class="n">Cmd</span><span class="o">|</span><span class="w"> </span><span class="n">Gateway</span>
+<span class="w">    </span><span class="n">Gateway</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">DBW</span><span class="w"> </span><span class="n">Protocol</span><span class="o">|</span><span class="w"> </span><span class="n">EPS</span><span class="p">[</span><span class="n">Steering</span><span class="p">]</span>
+<span class="w">    </span><span class="n">Gateway</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">DBW</span><span class="w"> </span><span class="n">Protocol</span><span class="o">|</span><span class="w"> </span><span class="n">ESC</span><span class="p">[</span><span class="n">Braking</span><span class="o">/</span><span class="n">Throttle</span><span class="p">]</span>
+<span class="w">    </span><span class="n">end</span>
+
+<span class="w">    </span><span class="n">subgraph</span><span class="w"> </span><span class="n">Cockpit_Android</span>
+<span class="w">    </span><span class="n">Orin</span><span class="w"> </span><span class="o">-</span><span class="p">.</span><span class="o">-&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Ethernet</span><span class="o">/</span><span class="n">DDS</span><span class="o">|</span><span class="w"> </span><span class="n">SR_App</span><span class="p">[</span><span class="n">Visualization</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">UI</span><span class="p">]</span>
+<span class="w">    </span><span class="n">Mic</span><span class="p">[</span><span class="n">Mic</span><span class="w"> </span><span class="n">Array</span><span class="p">]</span><span class="w"> </span><span class="o">--&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">I2S</span><span class="o">/</span><span class="n">USB</span><span class="o">|</span><span class="w"> </span><span class="n">Voice_Service</span>
+<span class="w">    </span><span class="n">Voice_Service</span><span class="w"> </span><span class="o">-</span><span class="p">.</span><span class="o">-&gt;</span><span class="w"> </span><span class="o">|</span><span class="n">Text</span><span class="w"> </span><span class="n">Prompt</span><span class="o">|</span><span class="w"> </span><span class="n">VLA</span>
+<span class="w">    </span><span class="n">end</span>
+</code></pre></div>
+
+<h3 id="142-vla">1.4.2 VLA 的具体角色</h3>
+<p>在我们的架构中，VLA 不直接输出底盘电压，而是输出<strong>语义级轨迹</strong>或<strong>元动作</strong>。</p>
+<ul>
+<li><strong>Input</strong>: 视觉图像序列 + 提示词（如：“前面路口右转，避开那个锥桶”）。</li>
+<li><strong>Output</strong>: <ol>
+<li><strong>Trajectory Waypoints</strong>: 未来 3-5 秒的 x,y 坐标序列。</li>
+<li><strong>Semantics</strong>: “Lane Change Right”, “Yield”。</li>
+</ol>
+</li>
+<li><strong>Safety Check</strong>: 传统的 Planner 模块会计算这条轨迹的物理可行性（曲率是否过大）和安全性（是否撞上 Occupancy Grid 中的障碍物）。<strong>如果 VLA 发疯，Planner 必须拦截。</strong></li>
+</ul>
+<hr />
+<h2 id="15">1.5 域控制器硬件与拓扑</h2>
+<h3 id="151-ad-domain">1.5.1 智驾域 (AD Domain)</h3>
+<ul>
+<li><strong>Core</strong>: <strong>NVIDIA Jetson AGX Orin (64GB)</strong>。这是目前 DIY 界的顶配，也是唯一能跑得动大参数量 VLA 的嵌入式平。<ul>
+<li><em>Alternative</em>: Orin NX 16GB (仅适合跑基础 BEV 模型，跑不动 VLA)。</li>
+</ul>
+</li>
+<li><strong>Interface Board</strong>: 你需要一块载板（Carrier Board），提供 8x GMSL2 接口、CAN 接口、以太网接口。<ul>
+<li><em>推荐品牌</em>: Connect Tech, AverMedia, 或国产定制载板（淘宝很多）。</li>
+</ul>
+</li>
+</ul>
+<h3 id="152-cockpit-domain">1.5.2 座舱域 (Cockpit Domain)</h3>
+<ul>
+<li><strong>Core</strong>: 高性能工控机 (x86 i7/i9) 或 高通 8155/8295 开发板。</li>
+<li><strong>Why Separate?</strong>：<ol>
+<li><strong>解耦</strong>：座舱跑 Android 需要丰富的应用生态，Orin 跑 Linux (Ubuntu) 专注实时计算。</li>
+<li><strong>渲染</strong>：高精度的 3D 场景渲染（Unity/Unreal Engine）非常吃显卡资源，不应抢占智驾推理资源。</li>
+</ol>
+</li>
+<li><strong>Link</strong>: 两者通过 <strong>千兆/万兆以太网</strong> 连接，使用 <strong>DDS (Data Distribution Service)</strong> 或 <strong>SOME/IP</strong> 协议通讯。</li>
+</ul>
+<h3 id="153-gateway">1.5.3 网关 (Gateway)</h3>
+<ul>
+<li>车辆底盘通常是 CAN 总线。Orin 不应直接挂在车辆动力 CAN 上，以防广播风暴弄挂整车。</li>
+<li>你需要一个 <strong>CAN Gateway</strong>（以是 STM32 开发板），负责过滤消息、协议转换（私有协议 &lt;-&gt; 标准线控协议）。</li>
+</ul>
+<hr />
+<h2 id="16-engineering-budget">1.6 关键指标预算 (Engineering Budget)</h2>
+<p>工程不是堆料，是算账。</p>
+<h3 id="161-latency-budget-200ms">1.6.1 延迟预算 (Latency Budget) - 总计 &lt; 200ms</h3>
+<p>| 阶段 | 描述 | 预算 (ms) | 备注 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">阶段</th>
+<th style="text-align: left;">描述</th>
+<th style="text-align: left;">预算 (ms)</th>
+<th style="text-align: left;">备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>T0: 曝光</strong></td>
+<td style="text-align: left;">相机光线进入到读出</td>
+<td style="text-align: left;">10-33</td>
+<td style="text-align: left;">取决于帧率 (30fps=33ms)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T1: 传输</strong></td>
+<td style="text-align: left;">GMSL传输 + 解串</td>
+<td style="text-align: left;">&lt; 1</td>
+<td style="text-align: left;">几乎即时</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T2: ISP</strong></td>
+<td style="text-align: left;">图像信号处理 (YUV转换等)</td>
+<td style="text-align: left;">5-10</td>
+<td style="text-align: left;">使用 Orin 硬件 VIC/ISP</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T3: 推理</strong></td>
+<td style="text-align: left;">Backbone + Head</td>
+<td style="text-align: left;">30-50</td>
+<td style="text-align: left;">TensorRT 优化后</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T4: 后处理</strong></td>
+<td style="text-align: left;">NMS, Tracker, 坐标转换</td>
+<td style="text-align: left;">5-10</td>
+<td style="text-align: left;">CPU 密集型</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T5: 规划</strong></td>
+<td style="text-align: left;">轨迹生成、MPC 求解</td>
+<td style="text-align: left;">10-20</td>
+<td style="text-align: left;">优化求解器效率</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>T6: 控制下发</strong></td>
+<td style="text-align: left;">CAN 发送 + 底盘响应</td>
+<td style="text-align: left;">50-100</td>
+<td style="text-align: left;"><strong>最大瓶颈</strong>，取决于车型执行器</td>
+</tr>
+</tbody>
+</table>
+<h3 id="162">1.6.2 带宽与存储预算</h3>
+<ul>
+<li><strong>7路 8MP 视频流</strong>:<ul>
+<li>Raw Data: 3840<em>2160 * 3 bytes * 30 fps * 7 cams ≈ </em><em>5.2 GB/s</em>*。</li>
+<li>这超过了普通 SSD 的写入速度。</li>
+<li><strong>策略</strong>: 实时推理用 Raw 数据；存盘录制必须硬件编码 (H.265)。</li>
+<li>H.265 压缩后: 单路约 10-20 Mbps，7路合计 ~140 Mbps (~17 MB/s)。</li>
+<li><strong>结论</strong>: 1TB SSD 可以录制约 15小时的高清素材。</li>
+</ul>
+</li>
+</ul>
+<h3 id="163">1.6.3 功耗预算</h3>
+<ul>
+<li>Orin AGX (MAXN mode): ~60W</li>
+<li>7x Cameras: ~15W</li>
+<li>Cockpit PC: ~45-100W</li>
+<li>Displays &amp; Switch: ~30W</li>
+<li><strong>Total</strong>: <strong>~200W</strong> (约 16A @ 12V)。</li>
+<li><strong>警告</strong>: 停车熄火后，必须在 30分钟内断电，否则电瓶会亏电无法启动。</li>
+</ul>
+<hr />
+<h2 id="17-safety-layering">1.7 安全分层 (Safety Layering)</h2>
+<p>这是本教程最严肃的部分。</p>
+<ol>
+<li>
+<p><strong>L0 物理急停 (E-Stop)</strong>：</p>
+<ul>
+<li>一个巨大的红色蘑菇头按钮，串联在<strong>网关的供电回路</strong>或<strong>线控执行器的 Enable 引脚</strong>上。</li>
+<li>按下即物理断电，车辆恢复原车机械模式（方向盘变重，但能转；刹车靠脚踩）。</li>
+</ul>
+</li>
+<li>
+<p><strong>L1 驾驶员接管 (Driver Override)</strong>：</p>
+<ul>
+<li>方向盘转角传感器测到扭矩 &gt; 3Nm（手在用力转）。</li>
+<li>刹车踏板行程 &gt; 5%。</li>
+<li><strong>动作</strong>: 软件底层立刻将 <code>Auto_Mode = False</code>，切断控制指令下发。</li>
+</ul>
+</li>
+<li>
+<p><strong>L2 软件看门狗 (Software Watchdog)</strong>：</p>
+<ul>
+<li>Orin 向网关发送 50Hz 的“心跳包” (Heartbeat)。</li>
+<li>如果网关超过 100ms (5帧) 没收到心跳（说明 Orin 死机或程序卡死），网关自动切回手动模式。</li>
+</ul>
+</li>
+<li>
+<p><strong>L3 规则护栏 (Safety Cage)</strong>：</p>
+<ul>
+<li>在控制指令发出前的最后一道关卡。</li>
+<li><code>Target_Speed = min(Target_Speed, Speed_Limit)</code></li>
+<li><code>Max_Decel = max(Computed_Decel, -5.0 m/s^2)</code> (防止抱死)</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="18">1.8 版本化与配置管理</h2>
+<p>不要在这个项目上使用“复制粘贴”来管理版本。</p>
+<ul>
+<li><strong>代码</strong>: Git。</li>
+<li><strong>环境</strong>: Docker。所有依赖（PyTorch, TensorRT, ROS2）必须打包在 Docker 镜像中。</li>
+<li><strong>参数</strong>: 配置文件化（YAML/JSON）。严禁 Hardcode 参数（如 <code>camera_height = 1.5</code>）在代码里。</li>
+<li><strong>标定文件</strong>: 这是一个特殊的资产。每辆车的相机安装都有微小差异，标定文件必须与车架号（VIN）绑定，并有时间戳版本（如 <code>calib_20250101_v1.json</code>）。</li>
+</ul>
+<hr />
+<h2 id="19-definition-of-done">1.9 工程交付物清单 (Definition of Done)</h2>
+<p>完成 Chapter 1 后，你应该着手准备以下文档/规划：</p>
+<ol>
+<li><strong>架构图 V1.0</strong>: 针对你选定车型的具体连线图。</li>
+<li><strong>BOM 表 (Bill of Materials)</strong>: 包含链接、价格、发货周期的采购清单。</li>
+<li><strong>ODD 承诺书</strong>: 打印出来贴在车上，提醒自己和乘客“我们在哪里可以测，哪里不行”。</li>
+<li><strong>接口定义文档 (ICD)</strong>: 定义 CAN 协议矩阵，定义 Orin 与 座舱 的通讯数据结构。</li>
+</ol>
+<hr />
+<h2 id="110">1.10 本章小结</h2>
+<ul>
+<li>我们正在构建一个 <strong>7V + Orin + VLA</strong> 的前沿实验平台。</li>
+<li><strong>ODD</strong> 决定了生存边界，<strong>安全分层</strong> 决定了生存概率。</li>
+<li>硬件选型必须考虑 <strong>延迟、带宽、功耗</strong> 三大预算。</li>
+<li>VLA 是大脑（决策），传统 Planner 是小脑（运动控制与安全验），两者缺一不可。</li>
+</ul>
+<hr />
+<h2 id="111-exercises">1.11 练习题 (Exercises)</h2>
+<h3 id="_2">基础题</h3>
+<ol>
+<li><strong>[覆盖率]</strong> 为什么我们需要前视长焦（Narrow）和前视广角（Wide）两个相机？只用一个 8MP 的广角相机裁切（Digital Zoom）行不行？请从“像素密度（Pixels per degree）”角度分析。</li>
+<li><strong>[盲区]</strong> 坐在驾驶位，让朋友站在车头不同位置。记录下你通过后视镜和肉眼完全看不到的位置。如果只用 7V 方案，哪些位置依然是盲区？</li>
+<li><strong>[带宽]</strong> 如果你要录制 1 小时的 7V 原始数据（未压缩），需要多大的硬盘空间？如果使用 H.265 压缩（压缩比约 100:1），需要多大空间？</li>
+<li><strong>[安全]</strong> 为什么“心跳包”机制必须由底层的网关（MCU）来判断，而不能由 Orin 自己判断？</li>
+</ol>
+<h3 id="_3">挑战题</h3>
+<ol start="5">
+<li><strong>[架构设计]</strong> 假设 VLA 模型输出了一个指令：“向左变道，并在路口左转”。但是，感知系统的后视相机（CAM 7）检测到左后方有一辆高速接近的摩托车。请画出具体的逻辑判定流程图，说明系统最终会执行什么动作，以及如何向座舱反馈信息。</li>
+<li><strong>[故障分析]</strong> 车辆在高速公路上以 80kph 行驶，突然 Orin 的电源线松动断电了。<ul>
+<li>网关（Gateway）会发生什么？</li>
+<li>线控底盘会收到什么指令？</li>
+<li>车辆的物理状态会如何变化？</li>
+<li>如何设计才能确保此时不仅是“停止控制”，而是“平缓过渡”？</li>
+</ul>
+</li>
+</ol>
+<details>
+<summary>点击展开答案与提示</summary>
+<ol>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Hint</strong>: 远距离物体在图像上占多少个像素才会被检测网络识别？通常需要至少 20x20 像素。
+*   <strong>Answer</strong>: </p>
+<ul>
+<li>广角相机（如 120° FOV）为了覆盖宽视野，平均到每个度数的像素很少。</li>
+<li>假设 8MP (3840px宽) / 120° ≈ 32 px/degree。</li>
+<li>长焦相机（如 30° FOV）/ 30° ≈ 128 px/degree。</li>
+<li>对于 200米外的红绿灯，在广角镜头里可能只占 2-3 个像素根本无法识别颜色。而长焦镜头里能占 10+ 像素。虽然可以裁切，但信噪比和解析力远不如光学长焦。</li>
+</ul>
+</li>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Answer</strong>: 7V 方案的主要物理盲区在于 <strong>A柱根部遮挡区</strong>（如果侧视安装位置不好）和 <strong>车头正下方</strong>（保险杠贴脸处）。后视镜看不到的 B 柱外侧区域，侧视相机可以覆盖。</p>
+</li>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Hint</strong>: </p>
+<ul>
+<li>Raw: 3840*2160 * 3(RGB) * 30(fps) * 7(cams) ≈ 5.2 GB/s。 5.2 * 3600 ≈ 18.7 TB。 (实际上根本存不下，必须压缩或只存几分钟)。</li>
+<li>H.265: 设单路码率 15Mbps。 15Mbps * 7 * 3600 / 8 ≈ 47 GB。这是可接受的。</li>
+</ul>
+</li>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Answer</strong>: 裁判员不能兼任运动员。如果 Orin 死机了，它当然也没法判断自己死机了。必须由一个独立、简单、极高可靠性的外部硬件（MCU/Gateway）来充当“看门狗”，一旦发现“喂狗”信号停止，立即切断电源或切换模式。</p>
+</li>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Logic Flow</strong>:</p>
+<ol>
+<li><strong>VLA</strong>: 输出意图 <code>Lane_Change_Left</code>。</li>
+<li><strong>Planner (Behavior)</strong>: 接收意图，检查变道条件。</li>
+<li><strong>Perception</strong>: 7V 融合输出 Object List，包含 <code>Moto_Cycle (Left_Rear, v=100kph)</code>。</li>
+<li><strong>Safety Check</strong>: 计算 TTC (Time to Collision)。发现如果变道，TTC &lt; 2s (危险)。</li>
+<li><strong>Planner Decision</strong>: 拒绝 VLA 变道指令。保持当前车道。</li>
+<li><strong>Feedback</strong>: 向座舱发送状态 <code>State: Lane_Change_Blocked</code>, <code>Reason: Rear_Approaching_Vehicle</code>。</li>
+<li><strong>HMI</strong>: 屏幕显示左侧红色盲区警示，语音播报“左后方有车，暂时无法变道”。</li>
+</ol>
+</li>
+<li>
+<p><strong>答案提示：</strong>
+*   <strong>Answer</strong>:</p>
+<ul>
+<li><strong>网关</strong>: 100ms 内检测到心跳丢失。进入 <code>TIMEOUT_MODE</code>。</li>
+<li><strong>指令</strong>: 网关停止向底盘发送控制报文（或发送全 0 扭矩请求）。</li>
+<li><strong>底盘</strong>: 现代线控底盘通常有超时逻辑，若收不到 CAN 指令，会渐进退出（Ramp out）而不是瞬间释放。例如在 1内将 EPS 扭矩降为 0。</li>
+<li><strong>车辆</strong>: 失去转向力矩，方向盘回正（受机械主销后倾角影响）；油门归零，利用发动机制动或动能回收自然减速。</li>
+<li><strong>平缓过渡</strong>: 理想的网关逻辑应在检测到断连后，发送最后已知的安全指令持续 200ms 并线性衰减，或者执行一个极短的“点刹”提醒驾驶员接管。</li>
+</ul>
+</li>
+</ol>
+</details>
+<hr />
+<h2 id="112-gotchas">1.12 常见陷阱与错误 (Gotchas)</h2>
+<ol>
+<li>
+<p><strong>地环路干扰 (Ground Loop)</strong>：</p>
+<ul>
+<li><em>现象</em>：连接传感器或示波器时，Orin 突然重启，或者相机画面有横条纹滚动。</li>
+<li><em>原因</em>：车载 12V 地、传感器供电地、笔记本电脑（如果插着逆变器）的地电位不一致，电流通过信号线回流。</li>
+<li><em>解决</em>：<strong>所有设备共地（Single Point Grounding）</strong>。严禁借用底盘金属作为信号地回路。</li>
+</ul>
+</li>
+<li>
+<p><strong>时间同步的忽视</strong>：</p>
+<ul>
+<li><em>现象</em>：高速过弯时，前视相机看到的障碍物和侧视相机看到的拼不起来，Box 在 BEV 空间里乱跳。</li>
+<li><em>原因</em>：7路相机没有硬件同步触发，各拍各的。车速 60kph 时，10ms 的误差就是 16cm 的位移。</li>
+<li><em>解决</em>：必须使用带有 <strong>FSYNC (Frame Sync)</strong> 信号的 GMSL 解串器，强制所有相机在同一微秒曝光。</li>
+</ul>
+</li>
+<li>
+<p><strong>电源虚标与浪涌</strong>：</p>
+<ul>
+<li><em>现象</em>：车辆启动空调或大灯时，Orin 掉电。</li>
+<li><em>原因</em>：车用电器产生的感性负载浪涌（Load Dump）。</li>
+<li><em>解决</em>：不要直接接点烟器！必须通过带稳压和滤波功能的 <strong>车规级 DC-DC 模块</strong> 取电。</li>
+</ul>
+</li>
+<li>
+<p><strong>“差不多”心态</strong>：</p>
+<ul>
+<li><em>现象</em>：相机支架是用 3D 打印塑料做的，太阳一晒变软了。</li>
+<li><em>后果</em>：外参发生 1-2 度的偏移。对于远距离感知，1度偏差 = 100米处偏离 1.7米（大半个车道）。模型检测率直接归零。</li>
+<li><em>解决</em>：相机支架必须是<strong>金属（铝合金）</strong>的，且必须锁死。</li>
+</ul>
+</li>
+</ol>
+            </article>
+            
+            <nav class="page-nav"><a href="index.html" class="nav-link prev">← DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a><a href="chapter2.html" class="nav-link next">Chapter 2：车辆平台选择与可改装性评估 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

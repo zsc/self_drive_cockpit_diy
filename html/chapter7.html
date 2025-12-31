@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 7：Orin GPU / 域控制器硬件搭建</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</a></li><li class=""><a href="chapter1.html">Chapter 1：项目范围、ODD 与 7V 总体架构</a></li><li class=""><a href="chapter2.html">Chapter 2：车辆平台选择与可改装性评估</a></li><li class=""><a href="chapter3.html">Chapter 3：7V 相机与传感器选型与采购</a></li><li class=""><a href="chapter4.html">Chapter 4：传感器安装布置、线束与车载网络</a></li><li class=""><a href="chapter5.html">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</a></li><li class=""><a href="chapter6.html">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a></li><li class="active"><a href="chapter7.html">Chapter 7：Orin GPU / 域控制器硬件搭建</a></li><li class=""><a href="chapter8.html">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-7orin-gpu">Chapter 7：Orin GPU / 域控制器硬件搭建</h1>
+<h2 id="1">1. 开篇段落</h2>
+<p>如果说传感器是自动驾驶汽车的“眼睛”，那么域控制器（Domain Controller）就是它的“大脑”。在 Ch3 中我们选购了 7 路高清摄像头，在 Ch6 中我们打通了车辆的线控执行机构。本章的任务是将这两端连接起来——构建一个基于 <strong>NVIDIA Orin</strong> 的高性能计算平台。</p>
+<p>对于 DIY 开发者而言，域控硬件搭建远不止“买一块开发板扔进车里”那么简单。你需要解决四大核心工程挑战：</p>
+<ol>
+<li><strong>高带宽吞吐</strong>：如何让 7 路 4K/8MP 图像在微秒级延迟下进入显存？</li>
+<li><strong>大模型算力</strong>：如何为 Vision-Language-Action (VLA) 端到端模型提供足够的显存墙（Memory Wall）支撑？</li>
+<li><strong>脏电环境生存</strong>：如何处理车载 12V 系统中的脉冲、浪涌和电压跌落？</li>
+<li><strong>恶劣工况防护</strong>：如何在夏季 70°C 的后备箱和路面冲击下保持系统不死机？</li>
+</ol>
+<p><strong>本章学习目标</strong>：</p>
+<ul>
+<li>深入理解 AGX Orin 在 7V + VLA 架构下的算力与显存需求。</li>
+<li>掌握从 Camera 到 CSI 接口的完整 SerDes 硬件链路设计（GMSL2/FPD-Link III）。</li>
+<li>设计符合 ISO 7637 标准的车辆电源管理系统（ITPS）。</li>
+<li>实施有效的热管理与抗震加固方案。</li>
+</ul>
+<hr />
+<h2 id="2">2. 核心论述</h2>
+<h3 id="21-orin-vla">2.1 算力核心：Orin 家族选型与 VLA 适配</h3>
+<p>在 7V 纯视觉方案中，图像处理流水线（ISP -&gt; 感知 -&gt; 融合 -&gt; 规控）对带宽和算力要求极高。引入 VLA（视觉-语言-动作）大模型后，<strong>显存（VRAM）</strong> 成为比算力（TOPS）更致命的瓶颈。</p>
+<h4 id="211">2.1.1 选型对比表</h4>
+<p>| 特性 | Orin Nano (8GB) | Orin NX (16GB) | <strong>AGX Orin (32GB)</strong> | <strong>AGX Orin (64GB)</strong> |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">特性</th>
+<th style="text-align: left;">Orin Nano (8GB)</th>
+<th style="text-align: left;">Orin NX (16GB)</th>
+<th style="text-align: left;"><strong>AGX Orin (32GB)</strong></th>
+<th style="text-align: left;"><strong>AGX Orin (64GB)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>定位</strong></td>
+<td style="text-align: left;">低速机器人/边缘 AI</td>
+<td style="text-align: left;">辅助驾驶/无人机</td>
+<td style="text-align: left;"><strong>L4 自动驾驶域控</strong></td>
+<td style="text-align: left;"><strong>L4+ / VLA 开发</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>AI 算力 (INT8)</strong></td>
+<td style="text-align: left;">40 TOPS</td>
+<td style="text-align: left;">100 TOPS</td>
+<td style="text-align: left;">200 TOPS</td>
+<td style="text-align: left;">275 TOPS</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>显存 (LPDDR5)</strong></td>
+<td style="text-align: left;">8GB (太小)</td>
+<td style="text-align: left;">16GB (紧凑)</td>
+<td style="text-align: left;"><strong>32GB (推荐起步)</strong></td>
+<td style="text-align: left;"><strong>64GB (VLA 首选)</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>显存带宽</strong></td>
+<td style="text-align: left;">68 GB/s</td>
+<td style="text-align: left;">102 GB/s</td>
+<td style="text-align: left;">204 GB/s</td>
+<td style="text-align: left;"><strong>204 GB/s</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>CSI 通道</strong></td>
+<td style="text-align: left;">4 lanes</td>
+<td style="text-align: left;">8 lanes</td>
+<td style="text-align: left;"><strong>16 lanes</strong></td>
+<td style="text-align: left;"><strong>16 lanes</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>视频编码 (Enc)</strong></td>
+<td style="text-align: left;"><strong>无 (软编)</strong></td>
+<td style="text-align: left;">1x 4K60</td>
+<td style="text-align: left;">2x 4K60</td>
+<td style="text-align: left;">2x 4K60</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>DIY 7V 适用性</strong></td>
+<td style="text-align: left;">❌ 不可用</td>
+<td style="text-align: left;">⚠️ 勉强 (需 FPGA)</td>
+<td style="text-align: left;">✅ <strong>标准配置</strong></td>
+<td style="text-align: left;">✅ <strong>豪华配置</strong></td>
+</tr>
+</tbody>
+</table>
+<h4 id="212-agx-orin">2.1.2 为什么必须是 AGX Orin？</h4>
+<ol>
+<li><strong>CSI 通道数</strong>：7 路相机通常需要占用 14-28 个 MIPI lane（取决于分辨率）。Nano/NX 的原生接口不够，必须加昂贵的 FPGA 聚合芯片。AGX Orin 原生支持 16 lane CSI-2，配合 GMSL 解串器可直接接入。</li>
+<li><strong>VLA 模型显存占用</strong>：<ul>
+<li>一个典型端到端模型（如 VAD v2 或 UniAD）占用约 6-10GB。</li>
+<li>一个量化后的 VLA 模型（如 7B 参数的 VLM，4-bit 量化）占用约 4-6GB。</li>
+<li>加上系统开销（Ubuntu + ROS2 + CUDA Context）约 4GB。</li>
+<li>加上 7 路图像的 Buffer 队列（Ring Buffer），瞬间很容易突破 16GB。</li>
+<li><strong>结论</strong>：<strong>32GB 是安全线，64GB 是为了未来跑更大的 LLM/VLM 预留空间。</strong></li>
+</ul>
+</li>
+</ol>
+<h3 id="22-serdes">2.2 视频注入链路：SerDes 硬件架构</h3>
+<p>这是 DIY 过程中最容易翻车的环节。车载相机信号传输距离长（5-10米），必须使用 SerDes（串行器/解串器）技术。</p>
+<h4 id="221-ascii">2.2.1 硬件拓扑 (ASCII)</h4>
+<div class="codehilite"><pre><span></span><code>[ 前视/周视/后视相机 ] 
+      | Sensor (e.g., IMX490)
+      | Serializer (e.g., Maxim 9295A)
+      |
+      +---&lt; 同轴电缆 (Fakra/Mini-Fakra 接头) &gt;---+
+                                               |
+                                        [ 解串板 (GMSL2 Deserializer Board) ]
+                                        | 芯片: Maxim 9296 / 96712
+                                        | 功能: GMSL -&gt; MIPI CSI-2
+                                        +---+----------------------+
+                                            | 高密度板对板连接器 (High-Speed Connector)
+                                            v
+                                     [ AGX Orin 载板 (Carrier Board) ]
+                                            |
+                                     [ Orin 核心模组 (SoC) ]
+</code></pre></div>
+
+<h4 id="222">2.2.2 关键硬件选型指南</h4>
+<ol>
+<li>
+<p><strong>协议匹配（生死攸关）</strong>：</p>
+<ul>
+<li><strong>GMSL1 vs GMSL2</strong>：完全不兼容！</li>
+<li><strong>规则</strong>：如果你买了森云/豹成像的 GMSL2 相机（内含 MAX9295），你的解串板必须是支持 GMSL2 的芯片（如 MAX9296 或 MAX96712）。</li>
+<li><strong>FPD-Link</strong>：这是 TI 的标准（如 DS90UB954），与 Maxim 的 GMSL 不兼容。混用无法点亮。</li>
+</ul>
+</li>
+<li>
+<p><strong>解串器芯片 (Deserializer)</strong>：</p>
+<ul>
+<li><strong>MAX9296</strong>：支持 2 路 GMSL 输入。如果你要接 7 路，需要 4 颗 MAX9296，占用大量载板面积。</li>
+<li><strong>MAX96712</strong>：支持 4 路 GMSL 输入，且能聚合输出。通常两颗 MAX96712 即可搞定 8 路输入（7V + 1 备用）。<strong>推荐寻找基于 MAX96712 的转接板。</strong></li>
+</ul>
+</li>
+<li>
+<p><strong>连接器 (Connectors)</strong>：</p>
+<ul>
+<li><strong>Fakra (Z code)</strong>：传统的车载蓝色圆头，体积大，抗震好，但 7 路需要巨大空间。</li>
+<li><strong>Mini-Fakra (HFM)</strong>：现代方案，体积小，支持 4 合 1 簇。<strong>推荐</strong>。</li>
+</ul>
+</li>
+<li>
+<p><strong>同步信号 (Sync)</strong>：</p>
+<ul>
+<li>7V 必须做硬件时间同步。确保解串板上有 <strong>FSYNC (Frame Sync)</strong> 引脚输入，并通过 GPIO 连接到 Orin，由 Orin 统一发射脉冲触发所有相机曝光。</li>
+</ul>
+</li>
+</ol>
+<h3 id="23-pmu">2.3 供电系统：车规级电源管理 (PMU)</h3>
+<p><strong>严禁</strong>将 Orin 直接连接到车辆电瓶或点烟器。</p>
+<h4 id="231">2.3.1 车辆电气环境的威胁</h4>
+<ul>
+<li><strong>冷启动压降 (Cranking)</strong>：点火瞬间电压可跌至 6V-9V，会导致普通电源模块关机。</li>
+<li><strong>抛负载 (Load Dump)</strong>：发电机工作时若电池断开瞬间电压可达 80V+（需 TVS 二极管吸收）。</li>
+<li><strong>高频噪声</strong>：点火线圈和电机带来的 EMI。</li>
+</ul>
+<h4 id="232">2.3.2 推荐供电链路</h4>
+<div class="codehilite"><pre><span></span><code>[ 车辆电瓶 12V ]
+      |
+[ 100A 主保险丝 ] -&gt; [ 机械急停开关 (车内/车外) ]
+      |
+[ 车辆 ACC 信号 ] ---&gt; [ 继电器/固态继电器 ]
+                              |
+                              v
+                [ 宽压 DC-ATX 电源模块 (带 ITPS) ]
+                | 输入: 6-36V DC
+                | 输出: 19V/12V (稳压)
+                | 逻辑: 点火检测 + 延时关机
+                              |
+                              v
+                       [ Orin AGX ]
+</code></pre></div>
+
+<h4 id="233-itps-intelligent-turn-onoff-power-system">2.3.3 ITPS (Intelligent Turn on/off Power System) 逻辑</h4>
+<p>必须配置 ITPS 模块，或者编写 MCU 逻辑控制：</p>
+<ul>
+<li><strong>ACC ON</strong> -&gt; 等待 2秒（避开打火抖动） -&gt; 输出电源 -&gt; 拉高 Orin 开机脚。</li>
+<li><strong>ACC OFF</strong> -&gt; 拉低 Orin 关机脚 (GPIO) -&gt; Orin 捕获信号执行 <code>shutdown</code> -&gt; 等待 60秒 -&gt; 切断物理电源（止偷电）。</li>
+</ul>
+<blockquote>
+<p><strong>Rule of Thumb</strong>
+Orin AGX 满载功耗可达 60W-70W，加上 7 个相机（每路约 2-3W）和外设，电源模块必须至少提供 <strong>120W</strong> 的功率冗余。推荐 <strong>Mean Well (明纬)</strong> 或 <strong>Mini-box</strong> 的车规级 DCDC。</p>
+</blockquote>
+<h3 id="24">2.4 存储、散热与结构加固</h3>
+<h4 id="241-storage">2.4.1 存储 (Storage)</h4>
+<ul>
+<li><strong>NVMe SSD</strong>：<ul>
+<li><strong>系统盘</strong>：推荐 512GB。安装 Ubuntu, CUDA, TensorRT, Docker。</li>
+<li><strong>数据盘</strong>：推荐 2TB+。7V 录包数据量约为 10GB/分钟（未经压缩 Raw）。</li>
+</ul>
+</li>
+<li><strong>寿命陷阱</strong>：消费级 SSD（如 Samsung 980）在连续写入（录包）和高温下容易掉速。预算充足请选择 <strong>工业级 (Industrial Grade)</strong> SSD（SLC 或 eMLC 颗粒，工作温度 -40~85°C）。</li>
+</ul>
+<h4 id="242-thermal">2.4.2 散热设计 (Thermal)</h4>
+<p>后备箱是死风区。</p>
+<ul>
+<li><strong>主动风冷</strong>：必须构建风道。使用 <strong>波纹管</strong> 将车厢内的空调冷风引至计算单元箱体。</li>
+<li><strong>被动传导</strong>：如果使用定制铝合金外壳，将外壳通过导热垫直接贴合在车身金属底板上，利用车身作为巨大散热片。</li>
+</ul>
+<h4 id="243-vibration">2.4.3 抗震 (Vibration)</h4>
+<ul>
+<li>车辆属于随机振动环境。</li>
+<li><strong>开发板禁忌</strong>：DevKit 的核心板与底座是通过高密度连接器扣上的，没有螺丝锁紧。强烈建议在核心板和底座之间增加 <strong>3D 打印支架</strong> 或 <strong>导热结构件</strong> 进行压紧。</li>
+<li><strong>减震球</strong>：计算单元底部安装钢丝绳减震器（Wire Rope Isolators），比橡胶减震垫更能吸收宽频振动。</li>
+</ul>
+<hr />
+<h2 id="3">3. 本章小结</h2>
+<ul>
+<li><strong>算力</strong>：7V + VLA 方案请锁定 <strong>AGX Orin 32GB/64GB</strong>，显存是第一瓶颈。</li>
+<li><strong>链路</strong>：GMSL2 方案最成熟，需注意相机与解串器的协议匹配，并使用 <strong>MAX96712</strong> 聚合多路视频。</li>
+<li><strong>电源</strong>：必须使用带 <strong>ITPS</strong> 功能的宽压 DC-DC 模块，解决冷启动掉电和熄火后偷电问题。</li>
+<li><strong>工程化</strong>：不要裸板上车。散热风道、抗震固定、接口锁紧是保证测试不中断的基础。</li>
+</ul>
+<hr />
+<h2 id="4">4. 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1. 功率预算计算 (Power Budgeting)</strong>
+请计算以下系统的峰值功耗，并推荐电源模块功率（留 30% 余量）：</p>
+<ul>
+<li>AGX Orin (MaxN 模式): 60W</li>
+<li>7x GMSL2 相机 (带 ISP): 单个 2.5W</li>
+<li>1x 激光雷达 (可选): 12W</li>
+<li>1x 4G/5G 模块: 5W</li>
+<li>1x 散热风扇: 10W</li>
+</ul>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>答案</strong>：</p>
+<ol>
+<li>
+<p><strong>总功耗</strong>：
+    $$ P_{total} = 60 + (7 \times 2.5) + 12 + 5 + 10 = 104.5 \text{ W} $$</p>
+</li>
+<li>
+<p><strong>推荐功率</strong>：
+$$ P_{rec} = 104.5 \times 1.3 \approx 135.85 \text{ W} $$</p>
+</li>
+<li>
+<p><strong>选型</strong>：建议选择额定功率 <strong>150W</strong> 或 <strong>200W</strong> 的 DC-DC 电源模块。</p>
+</li>
+</ol>
+</details>
+<p><strong>Q2. 存储写入速度 (Write Speed)</strong>
+7 路相机，分辨率 4K (3840x2160)，30fps，图像格式为 YUV422 (2 bytes/pixel)。</p>
+<ol>
+<li>每秒产生多少数据量 (MB/s)？</li>
+<li>一个写入速度为 500MB/s 的普通 SATA SSD 能否满足录包需求？</li>
+</ol>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>答案</strong>：</p>
+<ol>
+<li>
+<p><strong>单路数据率</strong>：
+$$ 3840 \times 2160 \times 30 \text{ fps} \times 2 \text{ bytes} \approx 497,664,000 \text{ bytes/s} \approx 474 \text{ MB/s} $$</p>
+</li>
+<li>
+<p><strong>7路总数据率</strong>：
+$$ 474 \times 7 \approx 3318 \text{ MB/s} \approx 3.3 \text{ GB/s} $$</p>
+</li>
+<li>
+<p><strong>结论</strong>：<strong>完全不能满足</strong>。SATA SSD 极限约 550MB/s。必须使用 <strong>NVMe PCIe Gen4 SSD</strong> (通常写入可达 4000-5000 MB/s) 才能满足无压缩 Raw 录制。或者在录制前进行 H.264/H.265 硬件编码压缩。</p>
+</li>
+</ol>
+</details>
+<p><strong>Q3. ACC 逻辑故障排查</strong>
+你安装好电源后，发现拧钥匙点火时，Orin 开始启动，但发动机启动瞬间（打火声响起），Orin 突然断电重启。这是什么原因？如何解决？</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>答案</strong>：</p>
+<ol>
+<li><strong>原因</strong>：<strong>Cranking（冷启动压降）</strong>。发动机启动电机工作瞬间，电瓶电压瞬间被拉低至 7-9V。如果你的 DC-DC 模块输入下限是 10V 或 12V，模块会触发低压保护（UVLO）而断电。</li>
+<li><strong>解决</strong>：<ul>
+<li>更换支持 <strong>6V-36V</strong> 超宽输入电压的 DC-DC 模块。</li>
+<li>或者在 DC-DC 输入端并联一个大容量 <strong>超级电容</strong> 组，在打火瞬间提供几秒钟的稳压过渡。</li>
+</ul>
+</li>
+</ol>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q4. 多路 GMSL 的设备树 (Device Tree) 配置</strong>
+在 AGX Orin 上配置 8 路 GMSL 相机（2x MAX96712）。Orin 的 VI (Video Input) 模块有 6 个独立单元 (VI units) 和 12 个 CSI 接口。
+如果在设备树中将所有相机都映射到同一个 VI stream，会发生什么？应该如何合理分配 CSI Port？</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>提示</strong>：
+查阅 <code>TRM (Technical Reference Manual)</code> 关于 NVCSI 和 VI 的带宽限制。</p>
+<p><strong>答案</strong>：</p>
+<ol>
+<li><strong>后果</strong>：如果在 Device Tree 中配置不当，导致带宽超过单个 VI 管道的处理能力，会出现丢帧、延时增加甚至 Kernel Panic。</li>
+<li><strong>分配策略</strong>：AGX Orin 有 2 个 NVCSI brick。建议将负载均衡分配。<ul>
+<li>MAX96712 A (4 cams) -&gt; 连接到 CSI Port A/B/C/D (NVCSI Brick 0)</li>
+<li>MAX96712 B (3 cams) -&gt; 连接到 CSI Port E/F/G/H (NVCSI Brick 1)</li>
+</ul>
+</li>
+<li><strong>虚拟通道 (VC)</strong>：在每个 CSI Port 上，利用 MIPI 虚拟通道区分视频流（例如 Port A 承载 Cam1(VC0) 和 Cam2(VC1)），但需确保总像素时钟不超过该 Port 对应的 D-PHY/C-PHY 速率上限。</li>
+</ol>
+</details>
+<p><strong>Q5. 硬件在环 (HIL) 时间同步设计</strong>
+为了实现真正的传感器融合，你需要将相机曝光时间与外部的 LiDAR（如果有）和 RTK 严格对齐。请设计一个硬件同步触发电路。</p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>答案思路</strong>：</p>
+<ol>
+<li><strong>主时钟源</strong>：通常使用带有 PPS (Pulse Per Second) 输出的 <strong>RTK/GNSS 模块</strong> 作为最高级时钟源，或者使用 FPGA 生成特定频率脉冲（如 10Hz/20Hz）。</li>
+<li><strong>触发逻辑</strong>：<ul>
+<li>PPS 信号 -&gt; 进入 FPGA/MCU。</li>
+<li>FPGA/MCU 在收到 PPS 后，按照预设偏移量（Offset）向所有 GMSL 解串器的 <strong>FSYNC</strong> 引脚发送触发脉冲。</li>
+<li>GMSL 解串器通过向通道（Back-channel）将脉冲传给相机 Sensor。</li>
+</ul>
+</li>
+<li><strong>Orin 侧</strong>：将 PPS 信号同时引入 Orin 的 GPIO，并在驱动中记录触发时刻的系统时间（System Time），作为该帧的时间戳基准。</li>
+</ol>
+</details>
+<hr />
+<h2 id="5-gotchas">5. 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="51-magic-smoke">5.1 "Magic Smoke"：烧板子的瞬间</h3>
+<ul>
+<li><strong>现象</strong>：通电瞬间，Orin 载板冒烟。</li>
+<li><strong>原因</strong>：<strong>GMSL 同轴线插反了</strong>。Fakra 线序看似一样，但如果使用了非标线材，可能导致 PoC (Power over Coax) 的 12V 电源直接灌入数据引脚。</li>
+<li><strong>预防</strong>：在上电前，务必用万用表测量同轴电缆两端的通断和线序。<strong>严禁</strong>在通电状态下热插拔摄像头，这大概率会击穿解串器芯片。</li>
+</ul>
+<h3 id="52-pcie">5.2 PCIe 带宽瓶颈</h3>
+<ul>
+<li><strong>现象</strong>：使用转接板把 NVMe SSD 插在了 M.2 Key E (通常用于 WiFi) 插槽上，录包速度上不去。</li>
+<li><strong>原因</strong>：M.2 Key E 通常只有 PCIe x1 或 x2，带宽不足。</li>
+<li><strong>Rule of Thumb</strong>：系统盘和数据盘必须插 <strong>M.2 Key M</strong> 插槽上（通常是 PCIe x4）。如果没有足够的 Key M 槽，请优先保证数据盘的速度，系统盘慢一点没关系。</li>
+</ul>
+<h3 id="53-i2c-error">5.3 接触不良导致的 "I2C Error"</h3>
+<ul>
+<li><strong>现象</strong>：车辆过减速带时，终端疯狂报错 <code>tegra-i2c: ... transfer timed out</code>，相机画面卡死。</li>
+<li><strong>原因</strong>：GMSL 线束的接头松动。普通的 Fakra 接头在剧烈震动下内芯可能瞬断。</li>
+<li><strong>调试</strong>：<ol>
+<li>检查日志 <code>dmesg | grep i2c</code>。</li>
+<li>物理检查：所有接头是否“咔哒”锁紧。</li>
+<li><strong>工程化</strong>：使用扎带将线束固定在距离接头 5cm 处，消除接头处的应力（Strain Relief）。</li>
+</ol>
+</li>
+</ul>
+<h3 id="54-esd">5.4 忽视了静电 (ESD)</h3>
+<ul>
+<li><strong>现象</strong>：冬天干燥，手碰到摄像头，Orin 重启或摄像头永久损坏。</li>
+<li><strong>预防</strong>：汽车底盘与地面是绝缘的（轮胎），车体积累大量静电。安装摄像头时，外壳应可靠接地（车身地）。如果是 DIY 的塑料支架，务必引一条地线连接摄像头金属壳和车身。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter6.html" class="nav-link prev">← Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</a><a href="chapter8.html" class="nav-link next">Chapter 8：基础软件栈（OS/驱动/中间件/加速） →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
