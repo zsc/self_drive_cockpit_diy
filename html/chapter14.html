@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 1：项目范围、ODD 与 7V 总体架构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 2：车辆平台选择与可改装性评估</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 3：7V 相机与传感器选型与采购</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 4：传感器安装布置、线束与车载网络</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 7：Orin GPU / 域控制器硬件搭建</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 9：纯视觉感知 (Pure Vision Perception)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 11：Vision + Language → Action (VLA) 模型上车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter13.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 13：导航软件接入（路线规划/车道级引导/语音播报）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter14.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter15.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 15: SR/AVM 环视系统与低速泊车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter16.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 16：扬声器、麦克风阵列与语音交互链路</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter17.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 17: 胎噪/风噪/发动机噪 主动降噪 (ANC)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter18.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 18: OTA 机制（A/B 分区、签名、灰度与回滚）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter19.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 19：日志回流与数据闭环（Data Loop）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter20.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 20: 测试验证、网络安全与合规</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-14-android-sr">Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</h1>
+<h2 id="1">1. 开篇段落</h2>
+<p>智能座舱（Smart Cockpit）是连接“机器智能”与“人类驾驶员”的桥梁。在 DIY 自动驾驶项目中，座舱不仅仅是一个播放音乐的平板，它是一个<strong>高性能的可视化终端</strong>和<strong>指令控制台</strong>。</p>
+<p>本章我们将构建一个基于 <strong>Android</strong> 的座舱系统。不同于手机开发，车载 Android 开发面临着严苛的挑战：如何在 60°C 的暴晒下不降频？如何在 100ms 内将 Orin 感知到的障碍物渲染在屏幕上？如何确保智驾系统死机时，座舱能发出保命的警报？</p>
+<p><strong>本章学习目标</strong>：</p>
+<ol>
+<li><strong>硬件构建</strong>：选购并连接高亮车规级屏幕与高性能计算单元如 RK3588）。</li>
+<li><strong>架构设计</strong>：理解舱驾分离（Cockpit-Pilot Isolation）架构与 VHAL（Vehicle HAL）。</li>
+<li><strong>SR 核心技术</strong>：掌握从 Orin 感知数据到 Unity/Godot 3D 渲染的完整管线，解决坐标转换与延迟平滑问题。</li>
+<li><strong>稳定性工程</strong>：实现冷启动优化、日夜间模式切换及系统级心跳监控。</li>
+</ol>
+<hr />
+<h2 id="2">2. 硬件选型与物理层构建</h2>
+<h3 id="21-soc">2.1 座舱计算平台 (SoC)</h3>
+<p>在 DIY 场景下，我们通常不具备采购高通 8155/8295 等车规芯片的供应链能力。我们需要在“性能”、“易开发性”和“稳定性”之间做权衡。</p>
+<ul>
+<li><strong>推荐方案：Rockchip RK3588 开发板 (ARM)</strong><ul>
+<li><strong>优势</strong>：国产旗舰，8 核 CPU + 6 TOPS NPU（虽然座舱主要用 GPU），Android SDK 支持极其完善，社区活跃（如 Orange Pi 5, Rock 5B）。</li>
+<li><strong>视频能力</strong>：支持多路 8K 解码，对于处理环视（AVM）推流绰绰有余。</li>
+<li><strong>接口</strong>：原生支持 MIPI-DSI（低延迟屏幕接口） HDMI，具备 PCIe 接口可扩展 NVMe 存储。</li>
+</ul>
+</li>
+<li><strong>备选方案：x86 Mini-PC (Intel NUC/AMD)</strong><ul>
+<li><strong>优势</strong>：单核性能极强，Unity/Unreal 渲染画质上限高，开发环境即运行环境。</li>
+<li><strong>劣势</strong>：功耗高（30W+），需要由 12V 转 19V 供电，Android-x86 或 Bliss OS 对触摸屏和外设驱动支持不如 ARM 原生好，<strong>冷启动极慢</strong>。</li>
+</ul>
+</li>
+<li><strong>不推荐：树莓派 4B/5</strong><ul>
+<li>原因：Android 运行效率在树莓派上较差（缺少硬件加速图形驱动优化），且 GPU 算力不足以支撑高帧率 3D SR 渲染。</li>
+</ul>
+</li>
+</ul>
+<h3 id="22">2.2 屏幕选型：参数背后的坑</h3>
+<p>屏幕是座舱最昂贵的单一部件之一，千万不要买家用电脑显示器。</p>
+<p>| 关键指标 | 推荐值 (Rule of Thumb) | 原因解析 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">关键指标</th>
+<th style="text-align: left;">推荐值 (Rule of Thumb)</th>
+<th style="text-align: left;">原因解析</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>亮度 (Brightness)</strong></td>
+<td style="text-align: left;"><strong>&gt; 800 nits (最好 1000+)</strong></td>
+<td style="text-align: left;">车内不仅有直射阳光，还有侧面反光。300 nits 的家用屏在白天就像一面黑镜子。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>表面处理</strong></td>
+<td style="text-align: left;"><strong>AG (防眩光) + AF (防指纹)</strong></td>
+<td style="text-align: left;">AG 蚀刻处理能将镜面反射变为漫反射；AF 涂层防止触摸后全是油腻指纹影响视线。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>全贴合 (Bonding)</strong></td>
+<td style="text-align: left;"><strong>必须全贴合</strong></td>
+<td style="text-align: left;">触摸层与显示层之间无空气。非全贴合屏幕在阳光下会有严重的灰白反光（空气层折射）。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>工作温度</strong></td>
+<td style="text-align: left;"><strong>-20°C ~ 70°C</strong></td>
+<td style="text-align: left;">夏天露天停车，车内温度可达 60°C+。消费级屏幕液晶层会发生“黑斑”或永久性黄变。</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>偏振方向</strong></td>
+<td style="text-align: left;"><strong>需确认</strong></td>
+<td style="text-align: left;"><strong>致命坑</strong>：如果你戴偏振墨镜开车，某些屏幕角度不对会看起来完全黑屏。购买前务必戴墨镜测试。</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-android-automotive-vhal">3. 软件架构：Android Automotive 与 VHAL</h2>
+<h3 id="31">3.1 操作系统选择</h3>
+<ul>
+<li><strong>AOSP (Android Open Source Project)</strong>：标准安卓。优点是生态好，APP 随便装；缺点是没有任何车辆相关的 API（没有“车速”、“档位”概念）。<strong>DIY 推荐此方案</strong>，通过自定义 Service 注入数据。</li>
+<li><strong>AAOS (Android Automotive OS)</strong>：Google 专为汽车设计 OS。拥有完整的 VHAL 定义。优点是规范，缺点是国内缺乏 GMS 服务支持，且编译配置极为复杂。</li>
+</ul>
+<h3 id="32">3.2 舱驾通信架构</h3>
+<p>座舱（Android）与智驾（Orin Linux）之间通过<strong>千兆以太网</strong>连接。</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[ Orin 智驾域 ]                            [ Android 座舱域 ]</span>
+<span class="na">+-----------------+                        +----------------------+</span>
+<span class="na">| Perception Node | --(Protobuf/Struct)--&gt; | Receiver Service (BG)|</span>
+<span class="na">| (C++/Python)    |                        | (UDP/TCP/Zenoh)      |</span>
+<span class="na">+-----------------+                        +-----------+----------+</span>
+<span class="w">        </span><span class="na">|                                              | (Binder/AIDL)</span>
+<span class="k">[ Planning Node   ]                        [ HMI App / Launcher   ]</span>
+<span class="na">| (C++)           | --(Trajectory)-------&gt; | +------------------+ |</span>
+<span class="na">+-----------------+                        | | Unity/Godot View | | &lt;--- SR 渲染</span>
+<span class="w">                                           </span><span class="na">| +------------------+ |</span>
+<span class="w">                                           </span><span class="na">| | Map / Media UI   | |</span>
+<span class="w">                                           </span><span class="na">| +------------------+ |</span>
+<span class="w">                                           </span><span class="na">+----------------------+</span>
+</code></pre></div>
+
+<p><strong>通信协议栈推荐：</strong></p>
+<ol>
+<li><strong>传输层</strong>：<strong>UDP</strong>（推荐）或 TCP。SR 数据对实时性要求高，允许偶尔丢包，UDP 延迟最低。</li>
+<li><strong>序列化</strong>：<strong>Protobuf</strong> 或 <strong>Flatbuffers</strong>。不要用 JSON，解析太慢且占用带宽大。</li>
+<li><strong>中间件 (可选)</strong>：<strong>Eclipse Zenoh</strong> 或 <strong>eCAL</strong>。它们提供了比 ROS2 DDS 更轻量级、更适合 Android（跨语言）的发布订阅机制。</li>
+</ol>
+<hr />
+<h2 id="4-sr-scene-reconstruction">4. SR (Scene Reconstruction) 渲染管线详解</h2>
+<p>SR 是将智驾系统的“脑中世界”可视化的过程。这是本章的技术深水区。</p>
+<h3 id="41">4.1 数据协议定义</h3>
+<p>你需要定义一个 <code>.proto</code> 文件来描述场景：</p>
+<div class="codehilite"><pre><span></span><code><span class="c1">// 示例 proto 定义</span>
+<span class="kd">message</span><span class="w"> </span><span class="nc">SceneFrame</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">uint64</span><span class="w"> </span><span class="na">timestamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">      </span><span class="c1">// 采集时间戳</span>
+<span class="w">    </span><span class="n">EgoCar</span><span class="w"> </span><span class="na">ego</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w">            </span><span class="c1">// 本车位姿</span>
+<span class="w">    </span><span class="k">repeated</span><span class="w"> </span><span class="n">Obstacle</span><span class="w"> </span><span class="na">obs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="c1">// 障碍物列表</span>
+<span class="w">    </span><span class="k">repeated</span><span class="w"> </span><span class="n">Polyline</span><span class="w"> </span><span class="na">lanes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="c1">// 车道线</span>
+<span class="p">}</span>
+
+<span class="kd">message</span><span class="w"> </span><span class="nc">Obstacle</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int32</span><span class="w"> </span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int32</span><span class="w"> </span><span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="c1">// 0=Car, 1=Pedestrian, 2=Cone...</span>
+<span class="w">    </span><span class="n">Vector3</span><span class="w"> </span><span class="na">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="c1">// 相对本车的 x,y,z</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="na">heading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w">    </span><span class="c1">// 朝向</span>
+<span class="w">    </span><span class="n">Vector3</span><span class="w"> </span><span class="na">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w">    </span><span class="c1">// 长宽高</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="42-the-coordinate-hell">4.2 坐标系转换 (The Coordinate Hell)</h3>
+<p>这是新手 100% 会踩的坑。</p>
+<ul>
+<li><strong>感知坐标系</strong>：通常是 <strong>ISO 8855</strong> (X向前, Y向左, Z向上) 或 <strong>SAE</strong>。</li>
+<li><strong>Unity 坐标系</strong>：<strong>左手系</strong> (X向右, Y向上, Z向前)。</li>
+<li><strong>转换公式</strong>：
+    在 Unity C# 脚本中，你需要一个转换矩阵：</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="c1">// 假设感知是 X_fwd, Y_left, Z_up</span>
+<span class="n">Vector3</span><span class="w"> </span><span class="n">unityPos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Vector3</span><span class="p">(</span>
+<span class="w">    </span><span class="o">-</span><span class="n">perception</span><span class="p">.</span><span class="n">y</span><span class="p">,</span><span class="w">  </span><span class="c1">// Unity X (Right) = - Perception Y (Left)</span>
+<span class="w">    </span><span class="n">perception</span><span class="p">.</span><span class="n">z</span><span class="p">,</span><span class="w">   </span><span class="c1">// Unity Y (Up)    = Perception Z (Up)</span>
+<span class="w">    </span><span class="n">perception</span><span class="p">.</span><span class="n">x</span><span class="w">    </span><span class="c1">// Unity Z (Fwd)   = Perception X (Fwd)</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h3 id="43-object-pooling">4.3 渲染优化与对象池 (Object Pooling)</h3>
+<p>在高速路上，感知系统可能瞬间检测到 50 辆车。</p>
+<ul>
+<li><strong>错误做法</strong>：每收到一帧数据，<code>Instantiate</code> 新的车辆模型，销毁旧的。这会导致严重的 GC (Garbage Collection) 卡顿。</li>
+<li><strong>正确做法</strong>：<strong>对象池</strong>。<ol>
+<li>预先生成 100 个轿车、20 个卡车、50 个行人的 GameObject，设为隐藏。</li>
+<li>每帧更新时，从池中取出对应 ID 的物体，更新坐标，设为显示。</li>
+<li>多余的物体设为隐藏。</li>
+</ol>
+</li>
+</ul>
+<h3 id="44-dead-reckoning">4.4 延迟补偿与插值 (Dead Reckoning)</h3>
+<p>感知输出通常为 10Hz-20Hz，而屏幕刷新是 60Hz。直接渲染会导致画面看起来“一顿一顿”的（10fps 动画）。</p>
+<ul>
+<li><strong>解决方案</strong>：<ol>
+<li><strong>插值 (Interpolation)</strong>：收到两帧感知数据 A(t1) 和 B(t2) 后，在屏幕显示时，在 A 和 B 之间平滑过渡。<ul>
+<li><em>缺点</em>：会导致显示滞后至少一帧的时间（约 100ms）。</li>
+</ul>
+</li>
+<li><strong>外推 (Extrapolation / Dead Reckoning)</strong>：<strong>推荐</strong>。<ul>
+<li>已知车辆位置 $P_0$ 和速度 $V$。</li>
+<li>在渲染第 $t$ 毫秒（当前时间 - 数据采集时）时，渲染位置 $P_t = P_0 + V \times t$。</li>
+<li>当新的一帧感知数据到达时，如果预测位置和真实位置有偏差，使用 <code>Vector3.Lerp</code> 快速修正（也就是网络游戏中常见的“橡皮筋”修正）。</li>
+</ul>
+</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="5-hmi-android">5. HMI 信息架构与 Android 系统定制</h2>
+<h3 id="51-zone-layout">5.1 屏幕区域规划 (Zone Layout)</h3>
+<p>不要把所有信息堆在一起。大屏应划分明确的功能区：</p>
+<ol>
+<li><strong>SR 沉浸区 (左/中)</strong>：以本车为中心，显示 3D 环境。<strong>这是最高优先级区域</strong>。</li>
+<li><strong>状态栏 (顶)</strong>：时间、天气、信号、智驾状态图标（灰色=不可用，蓝色=待机，绿色=激活，红色=接管）。</li>
+<li><strong>导航/媒体区 (右)</strong>：地图、歌词。</li>
+<li><strong>Dock 栏 (底)</strong>：空调、音量、Home 键、车辆设置入口。</li>
+</ol>
+<h3 id="52">5.2 状态机管理</h3>
+<p>Android 应用层需要维护一个与 Orin 同步的状态机：
+<code>Manual</code> -&gt; <code>Ready</code> -&gt; <code>Auto_Pilot</code> -&gt; <code>Tor_Request</code> (接管请求) -&gt; <code>MRM</code> (最小风险策略)。</p>
+<ul>
+<li><strong>Rule of Thumb</strong>：当状态为 <code>Tor_Request</code> 时，必须暂停音乐播放（Audio Focus），全屏弹窗，并播放高频蜂鸣音。</li>
+</ul>
+<h3 id="53">5.3 夜间模式与亮度调节</h3>
+<ul>
+<li><strong>自动逻辑</strong>：不要只依赖时间。要读取光照传感器（Light Sensor）。</li>
+<li><strong>实现</strong>：<ul>
+<li><strong>UI 层面</strong>：Android 的 <code>UiModeManager</code> 切换 Day/Night 主题。SR 渲染中切换天空盒（Skybox）和车灯材质。</li>
+<li><strong>硬件层面</strong>：直接通过 <code>/sys/class/backlight</code> 节点控制 PWM 占空比。</li>
+<li><strong>陷阱</strong>：如果不调低背光，晚上切了深色模式，屏幕漏光依然会晃眼。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="6">6. 本章小结</h2>
+<ul>
+<li><strong>硬件基石</strong>：RK3588 + 高亮（&gt;800nits）全贴合 AG 屏是 DIY 智能座舱的黄金组合。</li>
+<li><strong>数据驱动</strong>：座舱不进行感知计算，只负责<strong>渲染</strong>。通信链路需使用 UDP+Protobuf 保证低延迟。</li>
+<li><strong>SR 核心</strong>：渲染管线不仅仅是画图，重点在于<strong>坐标系对齐</strong>、<strong>对象池管理</strong>和<strong>帧率平滑（外推算法）</strong>。</li>
+<li><strong>交互底线</strong>：任何时候，系统状态的可见性（Mode Awareness）高于娱乐功能。</li>
+</ul>
+<hr />
+<h2 id="7">7. 练习题</h2>
+<h3 id="_1">基础题</h3>
+<ol>
+<li>
+<p><strong>计算题</strong>：假设 SR 场景中有 50 个障碍物，每个障碍物的数据包大小为 100 Bytes，另有车道线数据 2KB。感知帧率为 20Hz。请计算单纯 SR 数据的网络带宽需求（Mbps）。这对百兆/千兆以太网有压力吗？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>计算</strong>：<ul>
+<li>单帧大小 = 50 * 100 B + 2048 B ≈ 7048 Bytes ≈ 7 KB。</li>
+<li>每秒流量 = 7 KB * 20 = 140 KB/s。</li>
+<li>带宽 = 140 KB/s * 8 = 1.12 Mbps。</li>
+</ul>
+</li>
+<li><strong>结论</strong>：对百兆（100 Mbps）或千兆（1000 Mbps）网络完全没有压力。</li>
+<li><strong>启示</strong>：瓶颈通常不在带宽，而在数据的序列化/反序列化 CPU 开销以及系统调度的延迟。
+</details></li>
+</ul>
+</li>
+<li>
+<p><strong>简答题</strong>：为什么车载触摸屏的按钮建议设计得比手机大（例如 &gt;9mm）？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>提示</strong>：考虑使用场景的震动和注意力。</li>
+<li><strong>答案</strong>：<ol>
+<li><strong>盲操需求</strong>：驾驶员视线应尽量保持在路面，无法精细对准。</li>
+<li><strong>车辆震动</strong>：行驶中手指相对屏幕会发生位移，小按钮极易误触。</li>
+<li><strong>菲茨定律 (Fitts's Law)</strong>：目标越大，移动并点击所需的时间越短，分散注意力时间越少。
+</details></li>
+</ol>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>操作题</strong>：在 Unity 中，如何将一个车身坐标系下的点 <code>P(10, 2, 0)</code>（前方10米，左方2米，地面）转换到 UI Canvas 上的屏幕像素坐标？简述流程。
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>流程</strong>：<ol>
+<li><strong>坐标转换</strong>：将车身坐标转为 Unity 世界坐标（注意左/右手系变换）。</li>
+<li><strong>世界转视口</strong>：使用 <code>Camera.main.WorldToScreenPoint(Vector3 worldPos)</code> 方法。</li>
+<li><strong>UI 映射</strong>：将得到的 ScreenPoint (x, y) 赋值给 UI 元素的 RectTransform。</li>
+<li><strong>边界检查</strong>：判断该点是否在相机视锥体（Frustum）内，如果在背后则不显示。
+</details></li>
+</ol>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>架构题</strong>：如果 Android 系统因为某个流氓 APP 卡死（System Freeze），如何保证驾驶员还能听到转向灯的声音？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>提示</strong>：硬件隔离。</li>
+<li><strong>答案</strong>：<ul>
+<li>转向灯声音<strong>不应</strong>由 Android 系统生成。</li>
+<li><strong>正确做法</strong>：转向灯声音由仪表 MCU 或独立的功放 DSP 甚至专门的蜂鸣器直接读取 CAN 信号生成。Android 只负责多媒体音乐。这是座舱功能安全的关键隔离设计。
+</details></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="_2">挑战题</h3>
+<ol start="5">
+<li>
+<p><strong>算法设计</strong>：设计一个“SR 渲染平滑算法”。已知 Orin 发来的障碍物位置带有噪声（坐标在小范围内抖动）。如何在座舱显示时让车辆移动看起来平滑，不产生令人眩晕的抖动，同时又不引入过大的延迟？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>提示</strong>：低通滤波 vs 预测。</li>
+<li><strong>答案思路</strong>：<ol>
+<li><strong>卡尔曼滤波 (Kalman Filter)</strong>：在 UI 端对接收到的坐标做轻量级卡尔曼滤波。</li>
+<li><strong>指数移动平均 (EMA)</strong>：<code>Pos_render = alpha * Pos_new + (1-alpha) * Pos_last</code>。Alpha 取值 0.1~0.3 可平滑抖动，但会有“拖影”感。</li>
+<li><strong>混合策略</strong>：<ul>
+<li>横向（车道内）：强滤波，保持稳定。</li>
+<li>纵向（距离）：弱滤波，保证刹车距离感知的实时性。
+</details></li>
+</ul>
+</li>
+</ol>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>故障排查</strong>：你的 DIY 座舱在停车时运行完美，但车速一旦超过 80km/h，SR 画面中的车道线就开始剧烈闪烁（Z-fighting）。可能的原因是什么？如何修复？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>提示</strong>：浮点数精度与渲染距离。</li>
+<li><strong>原因</strong>：<strong>浮点精度丢失</strong>。如果 Unity 世界坐标原点设在“地图原点”（距离本车几公里远），在 float32 精度下，车身附近的厘米级微小坐标差异会被忽略，导致两个平面重叠闪烁。</li>
+<li><strong>修复</strong>：<strong>浮动原点 (Floating Origin)</strong> 技术。<ul>
+<li>每一帧（或每隔一定距离），将“本车”重新设为 Unity 世界坐标的 (0,0,0)，所有其他物体相对本车移动。确保本车附近的渲染精度最高。
+</details></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>系统工程</strong>：如何实现 Android 车机的“秒开”（2秒内亮屏进入界面）？普通的 Android 启动需要 30 秒。
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>答案</strong>：<ul>
+<li><strong>STR (Suspend to RAM)</strong>：类似于手机的“锁屏”而非“关机”。</li>
+<li><strong>逻辑</strong>：<ol>
+<li>ACC 断电信号触发 -&gt; MCU 通知 Android 进入深度休眠（Deep Sleep），只保留内存供电（电流 &lt; 10mA）。</li>
+<li>ACC 上电信号触发 -&gt; MCU 唤醒 Android，系统直接从 RAM 恢复现场，无需加载 OS。</li>
+</ol>
+</li>
+<li><strong>保底策略</strong>：如果休眠超过 3 （检测蓄电池电压），MCU 强制切断所有电源（进入冷关机），防止电瓶亏电。
+</details></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>HMI 逻辑</strong>：在 L2 辅助驾驶中，Orin 检测到前方有一块形状奇怪的石头，无法分类（Unknown Object）。SR 界面应该如何渲染？画成一辆车？画成一个方块？还是不画？
+    <details markdown="1">
+    <summary>答案与提示</summary></p>
+<ul>
+<li><strong>提示</strong>：SOTIF（预期功能安全）。误导比不显示更危险。</li>
+<li><strong>最佳实践</strong>：<ul>
+<li><strong>通用障碍物模型</strong>：渲染为一个半透明的、包含其包围盒（Bounding Box）的几何体（如“光团”或“六边形柱”）。</li>
+<li><strong>颜色编码</strong>：使用黄色或橙色表示“注意”，区别于普通车辆的白色/蓝色。</li>
+<li><strong>禁止</strong>：绝对不能把它画成一辆车，否则驾驶员会误判其运动特性（如误以为它会按车道行驶）。
+</details></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<hr />
+<h2 id="8-gotchas">8. 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="81-3d-90">8.1 3D 模型朝向的“第 90 度”之谜</h3>
+<ul>
+<li><strong>现象</strong>：无论怎么调坐标转换代码，屏幕上的车总是横着漂移，或者倒着开。</li>
+<li><strong>原因</strong>：Unity/Max/Maya 导出的模型默认朝向不同。有的模型 Z 轴向前，有的 X 轴向前。</li>
+<li><strong>调试</strong>：不要在代码里瞎改旋转矩阵。<strong>建立一个父物体 (Parent GameObject)</strong> 作为逻辑容器，将 3D 模型作为子物体放入，在 Editor 里手动旋转子物体直到车头对准父物体的 Z 轴，之后代码只控制父物体。</li>
+</ul>
+<h3 id="82-android">8.2 Android 的“后台杀手”</h3>
+<ul>
+<li><strong>现象</strong>：应用切换到地图，后台的 SR 接收服务被系统杀了，切回来要重连。</li>
+<li><strong>对策</strong>：<ol>
+<li>必须使用 <strong>Foreground Service</strong> 并挂一个常驻 Notification。</li>
+<li>对于 Root 过的板子，可以直接修改 <code>/system/build.prop</code> 或使用 <code>Am</code> 命令将应用设为不可杀。</li>
+<li>在 <code>AndroidManifest.xml</code> 申请 <code>android:persistent="true"</code>（需系统签名）。</li>
+</ol>
+</li>
+</ul>
+<h3 id="83-gpu">8.3 GPU 过热降频</h3>
+<ul>
+<li><strong>现象</strong>：刚开机 60fps，运行 20 分钟后掉到 15fps，操作卡顿。</li>
+<li><strong>原因</strong>：RK3588/手机芯片在持续高负载下触达温度墙（通常 75°C），触发 DVFS 降频。</li>
+<li><strong>对策</strong>：<strong>必须加装主动散热风扇</strong>。座舱是一个封闭的、无风流动的环境（甚至被埋在仪表台里）。被动散热片绝对不够。</li>
+</ul>
+<h3 id="84-audio-focus">8.4 音频焦点打架 (Audio Focus)</h3>
+<ul>
+<li><strong>现象</strong>：导航播报时，音乐没有变小，或者报警声和重金属音乐混在一起听不见。</li>
+<li><strong>对策</strong>：严格遵守 Android <code>AudioManager</code> 的规范。<ul>
+<li>报警音：申请 <code>AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK</code> 或使用 <code>USAGE_ALARM</code> 通道（最高优先级）。</li>
+<li>导航：使用 <code>USAGE_ASSISTANCE_NAVIGATION_GUIDANCE</code>。</li>
+<li>确保你的应用正确处理 <code>onAudioFocusChange</code> 回调。</li>
+</ul>
+</li>
+</ul>
+<h3 id="85-usb">8.5 触摸屏的 USB 干扰</h3>
+<ul>
+<li><strong>现象</strong>：踩油门或大电流设备启动时，屏幕出现“幽灵触摸”（乱跳）。</li>
+<li><strong>原因</strong>：共地干扰（Ground Loop）或 EMI。</li>
+<li><strong>对策</strong>：屏幕的 USB 触摸线必须带磁环。如果严重，需要使用 USB 光电隔离器。确保屏幕外壳良好接地。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter13.html" class="nav-link prev">← Chapter 13：导航软件接入（路线规划/车道级引导/语音播报）</a><a href="chapter15.html" class="nav-link next">Chapter 15: SR/AVM 环视系统与低速泊车 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

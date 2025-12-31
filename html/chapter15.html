@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>Chapter 15: SR/AVM 环视系统与低速泊车</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">DIY 自动驾驶与智能座舱汽车教程（7V 纯视觉 + Orin + VLA）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 1：项目范围、ODD 与 7V 总体架构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 2：车辆平台选择与可改装性评估</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 3：7V 相机与传感器选型与采购</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 4：传感器安装布置、线束与车载网络</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 5: Sensor Calibration 全流程（内参/外参/时序）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 6：线控改装与车辆接口 (Drive-by-Wire)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 7：Orin GPU / 域控制器硬件搭建</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 8：基础软件栈（OS/驱动/中间件/加速）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 9：纯视觉感知 (Pure Vision Perception)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[Chapter 10：预测-决策-规划-控制（PDP + 接管策略）](chapter10.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 11：Vision + Language → Action (VLA) 模型上车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 12：定位与地图（供应商选择 + 更新策略 + 融合实战）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter13.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 13：导航软件接入（路线规划/车道级引导/语音播报）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter14.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter15.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 15: SR/AVM 环视系统与低速泊车</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter16.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 16：扬声器、麦克风阵列与语音交互链路</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter17.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 17: 胎噪/风噪/发动机噪 主动降噪 (ANC)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter18.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 18: OTA 机制（A/B 分区、签名、灰度与回滚）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter19.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 19：日志回流与数据闭环（Data Loop）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter20.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Chapter 20: 测试验证、网络安全与合规</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="chapter-15-sravm">Chapter 15: SR/AVM 环视系统与低速泊车</h1>
+<h2 id="151-10">15.1 开篇：构建“上帝视角”与最后 10 米的自动驾驶</h2>
+<p>在 7V 纯视觉架构中，<strong>环视系统（AVM, Around View Monitor）</strong> 扮演着双重角色：</p>
+<ol>
+<li><strong>对于驾驶员</strong>：它提供消除盲区的 360° 上帝视角与“透明底盘”，是狭窄路段和泊车时的信心来源。</li>
+<li><strong>对于智驾系统</strong>：它是低速场景的核心感知源，负责车位识别（Parking Slot Detection）和近距离障碍物测量（Freespace），是实现自动泊车（APA）的基础。</li>
+</ol>
+<p>本章将带你完成从“图像拼接”到“3D 场景重建（SR）”的跨越，并利用这些数据实现低速自动泊车。我们将深入探讨 GPU 纹理映射、光流对齐、混合 A* 径规划等核心技术。</p>
+<blockquote>
+<p><strong>工程目标</strong>：</p>
+<ul>
+<li><strong>延迟</strong>：从光子打到 sensor 到屏幕显示（Photon-to-Display）延迟 &lt; 100ms。</li>
+<li><strong>对齐精度</strong>：地面标线拼接误差 &lt; 5cm（在车辆周围 2m 范围内）。</li>
+<li><strong>泊车能力</strong>：能够识别垂直、平行、斜列车位，并规划出可执行的泊入轨迹。</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="152">15.2 硬件约束与安装工程学</h2>
+<p>7V 系统中复用了 4 颗鱼眼相机（Fisheye Cameras）。与前视智驾相机不同，环视相机的安装有严格的<strong>几何覆盖要求</strong>。</p>
+<h3 id="1521">15.2.1 鱼眼相机规格详述</h3>
+<ul>
+<li><strong>视场角 (FOV)</strong>：<ul>
+<li>水平 FOV <strong>必须 $\ge$ 190°</strong>。为什么不是 180°？因为需要额外的 10°+ 重叠区来做图像融合算法。</li>
+<li>垂直 FOV 建议 $\ge$ 140°，以便同时覆盖后保险杠（近处）和地平线（远处）。</li>
+</ul>
+</li>
+<li><strong>分辨率</strong>：主流为 1MP ($1280 \times 800$) 或 2MP ($1920 \times 1080$)。<ul>
+<li><em>Rule of Thumb</em>：对于人眼观看，1MP 足够；但对于 APA 算检测 10 米外的车位线，2MP 是更好的选择。</li>
+</ul>
+</li>
+<li><strong>动态范围 (HDR)</strong>：<strong>必须支持</strong> (&gt;100dB)。<ul>
+<li><em>场景</em>：车辆从烈日下的室外倒车进入黑暗的地库，非 HDR 相机会导致瞬间全黑或全白，导致感知丢失。</li>
+</ul>
+</li>
+</ul>
+<h3 id="1522">15.2.2 安装布局与盲区消除</h3>
+<p>你需要确保 4 个相机能围成一个闭合的环。</p>
+<ul>
+<li><strong>前视 (Front)</strong>：车标下方或进气格栅。需看到前保险杠边缘。</li>
+<li><strong>后视 (Rear)</strong>：牌照灯附近。<strong>关键点</strong>：必须能看到后保险杠边缘（作为距离参照物），但不能被保险杠遮挡超过画面 15%。</li>
+<li><strong>左右 (Side)</strong>：外后视镜底部。<ul>
+<li><strong>向外倾角</strong>：建议向外倾斜 10°-15°，不要垂直向下。既要看地面车道线，也要看旁边的立柱或车辆。</li>
+<li><strong>关键验收指标</strong>：在平地上，左右相机必须能清晰看到<strong>本侧前后轮的触地点</strong>。这是防止剐蹭轮毂（Rim）的关键。</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code>[覆盖校验示意图]
+      /   \
+    /       \  &lt;-- Front Cam Coverage
+  /           \
+ |  (Overlap)  |
+ |L           R|
+ |e           i|
+ |f   [CAR]   g| &lt;-- Side Cams must see wheels
+ |t           h|
+
+ |t           h|
+ |             |
+ |  (Overlap)  |
+
+  \           /
+    \       /  &lt;-- Rear Cam Coverage
+      \   /
+</code></pre></div>
+
+<hr />
+<h2 id="153-avm">15.3 AVM 核心算法：从畸变到纹理映射</h2>
+<p>不要在运行时用 CPU 计算畸变公式！AVM 的核心是 <strong>离线构建 LUT (Look-Up Table)</strong> + <strong>在线 GPU 渲染</strong>。</p>
+<h3 id="1531-vs">15.3.1 投影模型选择：碗状 vs 平面</h3>
+<p>为了将鱼眼图像转换为人类习惯的视角，我们需要一个虚拟的投影曲面（Mesh）。</p>
+<ol>
+<li><strong>平面模型 (Flat Plane)</strong>：<ul>
+<li>假设世界是平的 $(Z=0)$。</li>
+<li><em>优点</em>：地面物体（车道线、车位）拼接完美，无几何失真。</li>
+<li><em>缺点</em>：立体物体（路桩、邻车）会被拉伸成“巨型放射状物体”，视觉体验极差。</li>
+</ul>
+</li>
+<li><strong>碗状模型 (Bowl Model)</strong> —— <strong>推荐方案</strong>：<ul>
+<li><strong>中心区域（车底附近）</strong>：平底，保证近处地拼接准确。</li>
+<li><strong>边缘区域（远处）</strong>：向上弯曲成半球状。</li>
+<li><em>效果</em>：远处的楼房、车辆会“立”起来，看起来更自然，符合人眼对透视的直觉。</li>
+</ul>
+</li>
+</ol>
+<h3 id="1532-lut">15.3.2 离线 LUT 生成流程</h3>
+<p>这是一次性的计算工作（或标定变更后重算）。</p>
+<ol>
+<li><strong>定义 Mesh</strong>：生成一个 3D 碗状网格，包含数万个顶点 $(X_w, Y_w, Z_w)$。</li>
+<li><strong>坐标变换</strong>：<ul>
+<li>世界坐标 $(X_w, Y_w, Z_w)$ $\rightarrow$ 车辆坐标 $\rightarrow$ 相机坐标 $\rightarrow$ 图像平面 $(u, v)$。</li>
+<li>此步骤使用相机的<strong>内参</strong>（畸变模型，如 Kannala-Brandt）和<strong>外参</strong>（安装位置）。</li>
+</ul>
+</li>
+<li><strong>生成映射表</strong>：<ul>
+<li>对于屏幕上的每一个像素 $(x, y)$，通过光栅化找到其对应的 3D 顶点，再反推回 4 个鱼眼相机的源坐标 $(u, v)$ 以及混合权重 $\alpha$。</li>
+<li><strong>LUT 结构</strong>：一张与屏幕分辨率相同的纹理图。<ul>
+<li><code>R通道</code>: <code>u</code> 坐标</li>
+<li><code>G通道</code>: <code>v</code> 坐标</li>
+<li><code>B通道</code>: <code>camera_index</code> (或混合权重)</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="1533">15.3.3 在线渲染与拼接融合</h3>
+<p>运行时（Runtime），Orin 的 GPU 执行以下 Fragment Shader 逻辑：</p>
+<div class="codehilite"><pre><span></span><code><span class="c1">// 伪代码逻辑</span>
+<span class="kt">vec4</span><span class="w"> </span><span class="n">render_pixel</span><span class="p">(</span><span class="kt">vec2</span><span class="w"> </span><span class="n">screen_pos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 1. 从 LUT 读取源坐标</span>
+<span class="w">    </span><span class="kt">vec4</span><span class="w"> </span><span class="n">map_info</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">texture</span><span class="p">(</span><span class="n">LUT</span><span class="p">,</span><span class="w"> </span><span class="n">screen_pos</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">vec2</span><span class="w"> </span><span class="n">uv_src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map_info</span><span class="p">.</span><span class="n">xy</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">weight</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">map_info</span><span class="p">.</span><span class="n">z</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1">// 2. 采样鱼眼图像 (双线性插值)</span>
+<span class="w">    </span><span class="kt">vec4</span><span class="w"> </span><span class="n">color1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">texture</span><span class="p">(</span><span class="n">Fisheye_Cam1</span><span class="p">,</span><span class="w"> </span><span class="n">uv_src</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// 3. 处理重叠区 (Blending)</span>
+<span class="w">    </span><span class="c1">// 如果该像素位于融合带，需采样两个相机并加权</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">in_overlap_zone</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">vec2</span><span class="w"> </span><span class="n">uv_src2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">get_second_cam_uv</span><span class="p">(</span><span class="n">screen_pos</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">vec4</span><span class="w"> </span><span class="n">color2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">texture</span><span class="p">(</span><span class="n">Fisheye_Cam2</span><span class="p">,</span><span class="w"> </span><span class="n">uv_src2</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// 动态权重融合 + 亮度平衡</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">mix</span><span class="p">(</span><span class="n">color1</span><span class="p">,</span><span class="w"> </span><span class="n">color2</span><span class="p">,</span><span class="w"> </span><span class="n">weight</span><span class="p">);</span><span class="w"> </span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">color1</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li><strong>多频段融合 (Multi-band Blending)</strong>：简单的 Alpha 混合会导致重叠区模糊（Ghosting）。高级做法是将图像分为低频（亮度/颜色）和高频（纹理/边缘）。低频部分大范围平滑过渡，高频部分快速切换（类似于 Seam Cutting），以保留地面标志线的清晰度。</li>
+</ul>
+<hr />
+<h2 id="154-sr-surround-reality">15.4 SR (Surround Reality) 与透明底盘</h2>
+<p>SR 是将<strong>虚拟重建</strong>与<strong>真实影像</strong>结合的技术。</p>
+<h3 id="1541-transparent-chassis">15.4.1 透明底盘（Transparent Chassis）实现机制</h3>
+<p>透明底盘利用了“时间换空间”的原理。</p>
+<ol>
+<li><strong>历史帧缓存 (History Buffer)</strong>：维护一个环形缓冲区，存储过去 $N$ 秒的前视/侧视相机矫正后的地面投影图。</li>
+<li><strong>位姿推算 (Pose Estimation)</strong>：<ul>
+<li>利用车辆的轮速计和 IMU，计算车辆相对于历史时刻 $t_{-1}, t_{-2}...$ 的位移 $(\Delta x, \Delta y, \Delta \theta)$。</li>
+</ul>
+</li>
+<li><strong>纹理更新</strong>：<ul>
+<li>当车身覆盖了某块区域时，GPU 不渲染黑色的车底，而是根据当前位姿，从历史缓存中“抠”出那块地面的纹理，贴在车底位置。</li>
+</ul>
+</li>
+<li><strong>常见坑</strong>：<ul>
+<li><strong>位置漂移</strong>：如果 IMU 积分误差大，车底的纹理会和周围地面拼不上，产生裂缝。需要使用“基于图像的特征点匹配”来修正纯推算的位姿。</li>
+<li><strong>动态物体</strong>：如果一只猫跑进了车底，历史帧记录的是它进入前的地面，屏幕上看起来猫“消失”了。<strong>这是安全隐患</strong>，通常需要保留超声波雷达的报警提示。</li>
+</ul>
+</li>
+</ol>
+<h3 id="1542-3d-sr">15.4.2 3D 场景重构 (SR)</h3>
+<p>在 AVM 的 2D 纹理之上，叠加 3D 渲染层。</p>
+<ul>
+<li><strong>渲染管线</strong>：<ol>
+<li><strong>Layer 1 (Background)</strong>: 碗状模型纹理映射 (AVM 视频)。</li>
+<li><strong>Layer 2 (Occlusion)</strong>: 透明底盘填充。</li>
+<li><strong>Layer 3 (Perception)</strong>: 根据感知输出，渲染 3D 动态物体（其他车辆、行人）。<ul>
+<li><em>关键技术</em>：<strong>遮挡处理</strong>。如果真实的行人站在车旁，虚拟的 3D 辅助线或模型不能遮挡真实的行人影像。通常使用深度缓冲（Depth Buffer）技巧，让真实摄像头的像素深度值参与遮挡计算。</li>
+</ul>
+</li>
+<li><strong>Layer 4 (Planning)</strong>: 渲染泊车轨迹引导线（Ribbon）。</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="155-apa">15.5 低速自动泊车 (APA) 全栈逻辑</h2>
+<p>这是 7V 系统中最具实用价值的功能之一。</p>
+<h3 id="1551">15.5.1 感知：车位与障碍物</h3>
+<ul>
+<li><strong>车位检测 (Slot Detection)</strong>：<ul>
+<li><strong>线车位</strong>：基于 CNN 检测角点（Corner Detect）和停车线。输出结果为 <code>{P0, P1, P2, P3}</code> 四个角点坐标。</li>
+<li><strong>空间车位</strong>：如果没划线，通过检测两辆车之间的空当（Free Space）生成虚拟车位。</li>
+</ul>
+</li>
+<li><strong>占用栅格 (Occupancy Grid)</strong>：<ul>
+<li>在低速泊车时，将 4 路鱼眼的深度估计（或视觉测距）融合超声波雷达数据，构建 $10m \times 10m$ 的高精度（5cm分辨率）局部栅格地图。</li>
+</ul>
+</li>
+</ul>
+<h3 id="1552-a-reeds-shepp">15.5.2 规划：混合 A* 与 Reeds-Shepp</h3>
+<p>传统的 A<em> 算法生成的路径是折线，车辆无法执行。泊车需要满足</em><em>车辆运动学约束（Non-holonomic constraints）</em>*。</p>
+<ol>
+<li><strong>Hybrid A* (混合 A 星)</strong>：<ul>
+<li>在连续坐标系 $(x, y, \theta)$ 上搜索，而不仅仅是栅格中心。</li>
+<li>每个搜索步长须符合车辆的最小转弯半径 $R_{min}$。</li>
+</ul>
+</li>
+<li><strong>Reeds-Shepp 曲线</strong>：<ul>
+<li>在无障碍物的情况下，连接两点的最短路径组合（包含前进、后退、左转、右转）。</li>
+<li>Hybrid A* 在搜索末端（接近车位时）通常切换为 Reeds-Shepp 曲线以提高精度。</li>
+</ul>
+</li>
+<li><strong>多段调整 (Gear Shifting)</strong>：<ul>
+<li>如果一把进不去，规划器需要生成“揉库”轨迹（D挡 -&gt; R挡 -&gt; D挡）。</li>
+<li><em>代价函数</em>：换挡代价极高（时间成本），规划器应尽量减少换挡次数。</li>
+</ul>
+</li>
+</ol>
+<h3 id="1553">15.5.3 控制：低速下的非线性难题</h3>
+<p>泊车时的车速通常在 1-3 km/h，这是控制最难的区域。</p>
+<ul>
+<li><strong>难点</strong>：<ul>
+<li><strong>死区与静摩擦</strong>：油门小了车不动，油门大了车猛蹿。</li>
+<li><strong>地面坡度</strong>：地库通常有排水坡度，细微的坡度会导致车辆滑行或阻力剧增。</li>
+</ul>
+</li>
+<li><strong>解决方案</strong>：<ul>
+<li><strong>距离闭环</strong>：控制器的目标不是“保持速度”，而是“走完剩下的 $x$ 厘米”。</li>
+<li><strong>前馈补偿</strong>：根据坡度估计（IMU Pitch）预先增加或减少扭矩。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="156">15.6 本章小结</h2>
+<ul>
+<li><strong>硬件基础</strong>：4 颗 &gt;190° 的鱼眼相机，安装需保证车身四周<strong>双重覆盖</strong>。</li>
+<li><strong>渲染核心</strong>：<strong>离线 LUT + 在线 GPU Shader</strong> 是实现低延迟、高画质 AVM 的标准范式。</li>
+<li><strong>座舱体验</strong>：SR 通过融合真实影像与虚拟重建，建立了用户的信任感；透明底盘解决了视线死角痛点。</li>
+<li><strong>功能落地</strong>：APA 泊车是感知（车位识别）、规划（Hybrid A*）与控制（低速蠕行）的综合大考。</li>
+</ul>
+<hr />
+<h2 id="157-exercises">15.7 练习题 (Exercises)</h2>
+<h3 id="_1">基础题</h3>
+<ol>
+<li><strong>畸变理解</strong>：查看一张原始鱼眼图像。为什么直线在图像边缘会变成弯曲的？请手绘出鱼眼图像中“地平线”和“垂直电线杆”的大致形状。</li>
+<li><strong>LUT 显存计算</strong>：假设输出分辨率 $1920 \times 720$ (宽屏)，每个像素需要 storing <code>(u, v, blend_weight, camera_id)</code>。如果 <code>u,v</code> 用 <code>float16</code>，<code>weight</code> 用 <code>unorm8</code>，<code>id</code> 用 <code>uint8</code>。计算这张 LUT 需要多少 MB 显存？这对 Orin 有压力吗？</li>
+<li><strong>泊车几何</strong>：你的车辆轴距 $L=2.8m$，最大前轮转角 $\delta_{max}=35^\circ$。计算车辆的最小转弯半径 $R_{min}$（使用阿克曼转向几何简化公式 $R = L / \sin(\delta)$）。这决定了你能泊入多窄的路。</li>
+</ol>
+<h3 id="_2">挑战题</h3>
+<ol start="4">
+<li><strong>动态缝合线设计</strong>：<ul>
+<li><strong>场景</strong>：两路相机重叠区正中间有一辆车经过。</li>
+<li><strong>问题</strong>：如果简单融合，车会变成半透明或重影。</li>
+<li><strong>任务</strong>：设计一种简单的逻辑，根据图像内容（如差异图）动态调整缝合线的位置，使其绕过这辆车。</li>
+</ul>
+</li>
+<li><strong>透明底盘的边缘情况</strong>：<ul>
+<li>车辆停止在红灯前，前车慢慢溜车倒退，进入了你的“透明底盘”区域。</li>
+<li>此时你的车没动，历史缓存没更新。屏幕上会显示什么？这会造成什么误导？如何从 UI 上提示风险？</li>
+</ul>
+</li>
+<li><strong>APA 路径规划</strong>：<ul>
+<li>给定一个狭窄的垂直车位，车辆初始位置垂直于车位（T型）。</li>
+<li>请画出 Hybrid A* 搜索树的前三层扩展节点示意图。</li>
+<li><strong>Hint</strong>: 每个节点不仅有 $(x,y)$，还有 $\theta$（航向角）。子节点只能通过左转、直行、右转生成。</li>
+</ul>
+</li>
+</ol>
+<details>
+<summary><em>点击查看提示与答案思路</em></summary>
+<p><strong>Hint &amp; Answers:</strong></p>
+<ol>
+<li><strong>畸变</strong>：鱼眼镜头为了压缩大视角，使用了非相似成像（如等距投影 $r = f\theta$）。直线仅在穿过光心时保持直线，其余情况都会弯曲。地平线通常是弧形，垂直物体在边缘会向内或向外倾倒。</li>
+<li><strong>显存</strong>：<ul>
+<li>像素数 $1.38 \times 10^6$。</li>
+<li>每像素：$2+2+1+1 = 6$ bytes。</li>
+<li>总计 $\approx 8.3$ MB。这对 Orin (通常 16GB-64GB 内存) 来说完全忽略不计。结论：可以用非常高精度的 LUT。</li>
+</ul>
+</li>
+<li><strong>转弯半径</strong>：<ul>
+<li>$R \approx 2.8 / \sin(35^\circ) \approx 2.8 / 0.57 \approx 4.9$ 米。这意味着车道宽度如果小于 $R$，你可能无法一把掉头。</li>
+</ul>
+</li>
+<li><strong>动态缝合线</strong>：<ul>
+<li>思路：计算重叠区两幅图像的差异图 (Difference Map) $D = |I_1 - I_2|$。</li>
+<li>使用动态规划（Dynamic Programming）或图割（Graph Cut）算法，寻找一条路径，使得路径上经过的像素差异值之和最小。这能让缝合线自动“躲避”差异大的物体（即立体物体）。</li>
+</ul>
+</li>
+<li><strong>透明底盘 Bug</strong>：<ul>
+<li><strong>显示</strong>：屏幕显示的是你停车前那一刻记录的空地。</li>
+<li><strong>现实</strong>：前车其实已经退到你车头底下了。</li>
+<li><strong>误导</strong>：驾驶员以为前方安全，起步可能追尾。</li>
+<li><strong>对策</strong>：透明底盘必须有“时效性”可视化（例如，缓存超过 5 秒未更新，让底盘逐渐变灰或变不透明）；或者检测到车辆静止时，利用超声波雷达强制报警。</li>
+</ul>
+</li>
+</ol>
+</details>
+<hr />
+<h2 id="158-gotchas">15.8 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="1-the-wobbly-horizon">1. "地平线"抖动 (The Wobbly Horizon)</h3>
+<ul>
+<li><strong>现象</strong>：车开起来后，AVM 面里的远景像果冻一样晃动。</li>
+<li><strong>原因</strong>：相机的<strong>卷帘快门 (Rolling Shutter)</strong> 效应配合车辆的高频振动；或者是外参标定未考虑<strong>车身俯仰 (Pitch)</strong> 随加减速的变化。</li>
+<li><strong>Rule of Thumb</strong>：如果是视觉上的几何抖动，尝试在渲染时根据 IMU 的 Pitch/Roll 数据实时动态补偿外参矩阵（Electronic Image Stabilization, EIS）。</li>
+</ul>
+<h3 id="2-ae">2. 自动曝光 (AE) 不一致的斑马纹</h3>
+<ul>
+<li><strong>现象</strong>：车辆绕圈时，地面拼接处忽明忽暗，像频闪一样。</li>
+<li><strong>原因</strong>：四个 ISP 独立调整曝光，且调整速度不同步。</li>
+<li><strong>调试技巧</strong>：<ul>
+<li>强制锁定四个相机的曝光参数一致（使用统计出的平均亮度）。</li>
+<li>或者实现<strong>亮度一致性算法</strong>：计算重叠区域的平均亮度比值 $\gamma = \bar{I}_{left} / \bar{I}_{front}$，将该增益应用到整幅图像。</li>
+</ul>
+</li>
+</ul>
+<h3 id="3">3. 标定板未铺平</h3>
+<ul>
+<li><strong>现象</strong>：标定时重投影误差很小，但上路后拼接缝总是对不齐。</li>
+<li><strong>原因</strong>：在标定场地上，标定布（Checkerboard）如果不平整（有褶皱），会导致外参计算出的相机高度 $H$ 或俯仰角出现偏差。几度的偏差在 10 米外就是几十厘米的错位。</li>
+</ul>
+<h3 id="4">4. 忽略了车轮遮挡</h3>
+<ul>
+<li><strong>现象</strong>：侧视相机安装位置过低或过凹，导致轮胎本身遮挡了部分视场。</li>
+<li><strong>后果</strong>：虽然看似能拼出全景，但车轮旁边的关键盲区（如马路牙子）正好看不见。一旦转弯，轮毂必花。</li>
+<li><strong>检查</strong>：在安装阶段必须进行“物理遮挡检查”。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter14.html" class="nav-link prev">← Chapter 14：中央大屏与 Android 座舱系（含 SR 渲染管线）</a><a href="chapter16.html" class="nav-link next">Chapter 16：扬声器、麦克风阵列与语音交互链路 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
